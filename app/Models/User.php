@@ -5,12 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = [
         'username',
@@ -116,7 +117,13 @@ class User extends Authenticatable
         if (!$this->avatar_path) {
             return null;
         }
-        return asset('storage/' . ltrim($this->avatar_path, '/'));
+        if (!\Illuminate\Support\Facades\Storage::disk('public')->exists($this->avatar_path)) {
+            return null;
+        }
+        return route('profile.avatar', [
+            'user' => $this->id,
+            'v' => $this->updated_at?->timestamp ?? 1,
+        ]);
     }
 
     public function signatureUrl(): ?string

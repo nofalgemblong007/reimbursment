@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ProfileController extends Controller
 {
@@ -80,5 +82,15 @@ class ProfileController extends Controller
         $user->save();
 
         return back()->with('status', 'Profil berhasil diperbarui. Role, kode divisi, dan atasan tetap mengikuti pengaturan Pengelola.');
+    }
+
+    public function avatar(User $user): BinaryFileResponse
+    {
+        abort_unless($user->avatar_path && Storage::disk('public')->exists($user->avatar_path), 404);
+
+        $fullPath = Storage::disk('public')->path($user->avatar_path);
+        return response()->file($fullPath, [
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 }

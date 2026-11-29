@@ -333,6 +333,13 @@
                         @endif
                     </div>
                 @endif
+                @if(!empty($employeeSignatureDataUri))
+                    <div style="margin-top: 6px; padding-top: 5px; border-top: 1px solid #dce3ee;">
+                        <span class="info-label">Tanda Tangan Pemohon</span>
+                        <div><img src="{{ $employeeSignatureDataUri }}" alt="Tanda Tangan Pemohon" class="sig-img"></div>
+                        <div style="color:#526075; font-size: 7.5px;">{{ $empName }}</div>
+                    </div>
+                @endif
             </td>
             <td style="width: 40%; text-align: center;">
                 <span class="info-label">Disetujui Oleh Atasan</span>

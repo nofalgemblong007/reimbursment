@@ -94,14 +94,23 @@
                 </div>
             </div>
 
-            <div class="sidebar-user-card mx-4 mt-4 p-3.5 rounded-xl bg-white/10 border border-white/10">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-blue-200">{{ $user?->roleLabel() }}</div>
-                <div class="text-sm font-bold text-white truncate mt-0.5">{{ $user?->name }}</div>
-                <div class="text-[11px] text-blue-100/90 mt-1 flex items-center gap-1.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-md bg-white/15 text-white font-semibold">{{ $user?->division_code }}</span>
-                    @if($user?->nik)
-                        <span>NIK {{ $user->nik }}</span>
-                    @endif
+            <div class="sidebar-user-card mx-4 mt-4 p-3.5 rounded-xl bg-white/10 border border-white/10 flex items-center gap-3">
+                @if($user?->avatarUrl())
+                    <img src="{{ $user->avatarUrl() }}" alt="Foto Profil {{ $user->name }}" class="w-10 h-10 rounded-full object-cover border border-white/25 shrink-0">
+                @else
+                    <span class="w-10 h-10 rounded-full bg-[#155EEF] text-white text-xs font-bold flex items-center justify-center border border-white/20 shrink-0">
+                        {{ strtoupper(substr($user?->name ?? 'U', 0, 2)) }}
+                    </span>
+                @endif
+                <div class="min-w-0 flex-1">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-blue-200">{{ $user?->roleLabel() }}</div>
+                    <div class="text-sm font-bold text-white truncate mt-0.5">{{ $user?->name }}</div>
+                    <div class="text-[11px] text-blue-100/90 mt-1 flex items-center gap-1.5 flex-wrap">
+                        <span class="px-2 py-0.5 rounded-md bg-white/15 text-white font-semibold">{{ $user?->division_code }}</span>
+                        @if($user?->nik)
+                            <span>NIK {{ $user->nik }}</span>
+                        @endif
+                    </div>
                 </div>
             </div>
 
@@ -149,10 +158,19 @@
             </div>
             <div class="offcanvas-body flex flex-col justify-between p-3.5">
                 <div>
-                    <div class="p-3 rounded-xl bg-white/10 border border-white/10 mb-3">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-blue-200">{{ $user?->roleLabel() }}</div>
-                        <div class="text-sm font-bold text-white truncate">{{ $user?->name }}</div>
-                        <div class="text-[11px] text-blue-100 mt-0.5">{{ $user?->division_code }} @if($user?->nik)· {{ $user->nik }}@endif</div>
+                    <div class="p-3 rounded-xl bg-white/10 border border-white/10 mb-3 flex items-center gap-3">
+                        @if($user?->avatarUrl())
+                            <img src="{{ $user->avatarUrl() }}" alt="Foto Profil {{ $user->name }}" class="w-10 h-10 rounded-full object-cover border border-white/25 shrink-0">
+                        @else
+                            <span class="w-10 h-10 rounded-full bg-[#155EEF] text-white text-xs font-bold flex items-center justify-center border border-white/20 shrink-0">
+                                {{ strtoupper(substr($user?->name ?? 'U', 0, 2)) }}
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-blue-200">{{ $user?->roleLabel() }}</div>
+                            <div class="text-sm font-bold text-white truncate">{{ $user?->name }}</div>
+                            <div class="text-[11px] text-blue-100 mt-0.5">{{ $user?->division_code }} @if($user?->nik)· {{ $user->nik }}@endif</div>
+                        </div>
                     </div>
                     <nav class="space-y-1">
                         @foreach($navItems as $item)

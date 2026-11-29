@@ -46,35 +46,42 @@
             </div>
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Role Portal *</label>
-                <select name="role" id="role-select" onchange="toggleSupervisorSelect()" required
+                <select name="role" id="role-select" onchange="toggleRoleDependentFields()" required
                         class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
-                    @foreach(['karyawan' => 'Karyawan', 'atasan' => 'Atasan', 'finance' => 'Finance', 'admin' => 'Admin', 'pengelola' => 'Pengelola Akun'] as $rKey => $rLabel)
+                    @foreach(['karyawan' => 'Karyawan', 'atasan' => 'Atasan Pemeriksa', 'finance' => 'Finance', 'admin' => 'Admin', 'pengelola' => 'Pengelola Akun'] as $rKey => $rLabel)
                         <option value="{{ $rKey }}" {{ old('role', $targetUser?->role ?? 'karyawan') === $rKey ? 'selected' : '' }}>{{ $rLabel }}</option>
                     @endforeach
                 </select>
             </div>
             <div id="supervisor-field-wrap">
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Atasan Pemeriksa (Untuk Karyawan) *</label>
-                <select name="supervisor_id" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                <select name="supervisor_id" id="supervisor-select" onchange="updateInheritedDivision()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
                     <option value="">-- Pilih Atasan Aktif --</option>
                     @foreach($supervisors as $sup)
-                        <option value="{{ $sup->id }}" {{ (int) old('supervisor_id', $targetUser?->supervisor_id) === $sup->id ? 'selected' : '' }}>
+                        <option value="{{ $sup->id }}" data-division-code="{{ $sup->division_code }}" data-division-name="{{ $sup->division_name }}"
+                                {{ (int) old('supervisor_id', $targetUser?->supervisor_id) === $sup->id ? 'selected' : '' }}>
                             {{ $sup->name }} ({{ $sup->division_code }} · {{ $sup->username }})
                         </option>
                     @endforeach
                 </select>
+                <p id="karyawan-division-preview" class="text-[11px] text-[#155EEF] font-semibold mt-1 mb-0">
+                    Kode Divisi karyawan otomatis mengikuti Atasan Pemeriksa yang dipilih.
+                </p>
             </div>
-            <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Kode Divisi *</label>
-                <input type="text" name="division_code" value="{{ old('division_code', $targetUser?->division_code ?? 'SALES-JKT') }}" required
-                       placeholder="Masukkan kode divisi"
-                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase">
-            </div>
-            <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Nama Divisi *</label>
-                <input type="text" name="division_name" value="{{ old('division_name', $targetUser?->division_name ?? 'Sales & Operasional Jakarta') }}" required
-                       placeholder="Masukkan nama divisi"
-                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+            <div id="division-fields-wrap" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Kode Divisi (Atasan Pemeriksa) *</label>
+                    <input type="text" name="division_code" id="division_code_input" value="{{ old('division_code', $targetUser?->division_code ?? 'SALES-JKT') }}"
+                           placeholder="Contoh: SALES-JKT, OPS-BDG"
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase">
+                    <p class="text-[11px] text-slate-500 mt-1 mb-0">Hanya diisi untuk role Atasan Pemeriksa sebagai kode divisi tim yang dinaungi.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Nama Divisi (Opsional)</label>
+                    <input type="text" name="division_name" id="division_name_input" value="{{ old('division_name', $targetUser?->division_name ?? 'Sales & Operasional Jakarta') }}"
+                           placeholder="Contoh: Sales & Operasional Jakarta"
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                </div>
             </div>
         </div>
 
@@ -116,11 +123,45 @@
 
 @push('scripts')
 <script>
-    function toggleSupervisorSelect() {
-        const role = document.getElementById('role-select').value;
-        const wrap = document.getElementById('supervisor-field-wrap');
-        wrap.style.opacity = role === 'karyawan' ? '1' : '0.45';
+    function updateInheritedDivision() {
+        const select = document.getElementById('supervisor-select');
+        const preview = document.getElementById('karyawan-division-preview');
+        if (!select || !preview) return;
+        const opt = select.options[select.selectedIndex];
+        const code = opt?.dataset?.divisionCode || '';
+        const name = opt?.dataset?.divisionName || '';
+        if (code) {
+            preview.textContent = `Kode Divisi otomatis mengikuti Atasan: ${code}${name ? ' (' + name + ')' : ''}`;
+        } else {
+            preview.textContent = 'Kode Divisi karyawan otomatis mengikuti Atasan Pemeriksa yang dipilih.';
+        }
     }
-    document.addEventListener('DOMContentLoaded', toggleSupervisorSelect);
+
+    function toggleRoleDependentFields() {
+        const role = document.getElementById('role-select').value;
+        const supWrap = document.getElementById('supervisor-field-wrap');
+        const supSelect = document.getElementById('supervisor-select');
+        const divWrap = document.getElementById('division-fields-wrap');
+        const divCodeInput = document.getElementById('division_code_input');
+
+        if (role === 'karyawan') {
+            supWrap.classList.remove('hidden');
+            supSelect.required = true;
+            divWrap.classList.add('hidden');
+            divCodeInput.required = false;
+            updateInheritedDivision();
+        } else if (role === 'atasan') {
+            supWrap.classList.add('hidden');
+            supSelect.required = false;
+            divWrap.classList.remove('hidden');
+            divCodeInput.required = true;
+        } else {
+            supWrap.classList.add('hidden');
+            supSelect.required = false;
+            divWrap.classList.add('hidden');
+            divCodeInput.required = false;
+        }
+    }
+    document.addEventListener('DOMContentLoaded', toggleRoleDependentFields);
 </script>
 @endpush

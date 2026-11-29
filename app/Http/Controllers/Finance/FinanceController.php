@@ -280,7 +280,7 @@ class FinanceController extends Controller
 
         return view('finance.ela-scanner', [
             'attachments' => $attachments,
-            'elaQuality' => (int) config('klaimku.ela.quality', 92),
+            'elaQuality' => (int) config('klaimku.ela.quality', 85),
             'elaScale' => (int) config('klaimku.ela.scale', 18),
         ]);
     }
@@ -322,6 +322,9 @@ class FinanceController extends Controller
                 'max_diff' => $result['max_diff'],
                 'high_diff_pct' => $result['high_diff_pct'],
                 'block_anomaly_ratio' => $result['block_anomaly_ratio'],
+                'max_to_median_ratio' => $result['max_to_median_ratio'] ?? $result['block_anomaly_ratio'],
+                'peak_z_score' => $result['peak_z_score'] ?? 0.0,
+                'flat_blocks' => $result['flat_blocks'] ?? 0,
                 'source_format' => $result['source_format'],
                 'prediction' => $result['prediction'],
                 'is_manipulated' => $result['is_manipulated'],
@@ -376,6 +379,9 @@ class FinanceController extends Controller
                 'max_diff' => $result['max_diff'],
                 'high_diff_pct' => $result['high_diff_pct'],
                 'block_anomaly_ratio' => $result['block_anomaly_ratio'],
+                'max_to_median_ratio' => $result['max_to_median_ratio'] ?? $result['block_anomaly_ratio'],
+                'peak_z_score' => $result['peak_z_score'] ?? 0.0,
+                'flat_blocks' => $result['flat_blocks'] ?? 0,
                 'source_format' => $result['source_format'],
                 'prediction' => $result['prediction'],
                 'is_manipulated' => $result['is_manipulated'],

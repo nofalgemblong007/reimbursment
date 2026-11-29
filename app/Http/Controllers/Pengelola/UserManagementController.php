@@ -146,6 +146,43 @@ class UserManagementController extends Controller
         return back()->with('status', "$statusText {$user->name} ({$user->username}) berhasil.");
     }
 
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        $actor = $request->user();
+
+        if ($actor->id === $user->id) {
+            return back()->withErrors(['user' => 'Tidak dapat menghapus akun Pengelola yang sedang digunakan.']);
+        }
+
+        if ($user->role === 'atasan') {
+            $subordinatesCount = User::where('supervisor_id', $user->id)->count();
+            if ($subordinatesCount > 0) {
+                return back()->withErrors([
+                    'user' => "Atasan {$user->name} masih menaungi {$subordinatesCount} karyawan. Pindahkan penugasan karyawan ke Atasan lain terlebih dahulu sebelum menghapus akun ini.",
+                ]);
+            }
+        }
+
+        $targetName = $user->name;
+        $targetUsername = $user->username;
+        $targetRole = $user->roleLabel();
+
+        $user->is_active = false;
+        $user->save();
+        $user->delete();
+
+        UserAuditLog::create([
+            'actor_id' => $actor->id,
+            'actor_name' => $actor->name,
+            'target_user_id' => $user->id,
+            'target_username' => $targetUsername,
+            'action' => 'Hapus Akun (Soft Delete)',
+            'detail' => "Akun {$targetName} ({$targetUsername}, Role: {$targetRole}) dihapus dari akses login. Riwayat pengajuan & PDF tetap terjaga.",
+        ]);
+
+        return back()->with('status', "Akun {$targetName} ({$targetUsername}) berhasil dihapus. Riwayat pengajuan & PDF lama tetap aman.");
+    }
+
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
         $validated = $request->validate([
@@ -252,8 +289,8 @@ class UserManagementController extends Controller
             'email' => ['nullable', 'email', 'max:150'],
             'phone' => ['nullable', 'string', 'max:30'],
             'role' => ['required', 'in:karyawan,atasan,finance,admin,pengelola'],
-            'division_code' => ['required', 'string', 'max:30'],
-            'division_name' => ['required', 'string', 'max:100'],
+            'division_code' => [Rule::requiredIf($request->input('role') === 'atasan'), 'nullable', 'string', 'max:30'],
+            'division_name' => ['nullable', 'string', 'max:100'],
             'supervisor_id' => ['nullable', 'exists:users,id'],
             'is_active' => ['nullable', 'boolean'],
         ];
@@ -266,6 +303,7 @@ class UserManagementController extends Controller
             'username.unique' => 'Username sudah digunakan oleh akun lain.',
             'username.regex' => 'Username hanya boleh berisi huruf, angka, titik, garis bawah, atau strip.',
             'nik.unique' => 'NIK sudah digunakan oleh akun lain.',
+            'division_code.required' => 'Kode Divisi wajib diisi untuk role Atasan Pemeriksa.',
         ]);
 
         $role = $validated['role'];
@@ -284,6 +322,7 @@ class UserManagementController extends Controller
             ]);
         }
 
+        $sup = null;
         if ($supervisorId) {
             $sup = User::find($supervisorId);
             if (!$sup || $sup->role !== 'atasan' || !$sup->is_active) {
@@ -291,6 +330,31 @@ class UserManagementController extends Controller
                     'supervisor_id' => 'Atasan harus berupa akun aktif dengan role Atasan.',
                 ]);
             }
+        }
+
+        // Aturan Kode Divisi:
+        // - Atasan: menggunakan Kode Divisi yang diinput
+        // - Karyawan: otomatis mengikuti Kode Divisi Atasan Pemeriksa yang ditugaskan
+        // - Finance / Admin / Pengelola: menggunakan kode default unit masing-masing
+        if ($role === 'atasan') {
+            $divisionCode = strtoupper(trim((string) ($validated['division_code'] ?? '')));
+            $divisionName = trim((string) ($validated['division_name'] ?? '')) ?: ('Divisi ' . $divisionCode);
+        } elseif ($role === 'karyawan' && $sup) {
+            $divisionCode = $sup->division_code;
+            $divisionName = $sup->division_name;
+        } else {
+            $defaultDiv = match ($role) {
+                'finance' => ['FIN', 'Finance & Verifikasi'],
+                'admin' => ['ADM', 'Admin Master Data'],
+                'pengelola' => ['MGT', 'Pengelola Akun'],
+                default => ['OPS', 'Operasional'],
+            };
+            $divisionCode = $existing && $existing->role === $role && $existing->division_code
+                ? $existing->division_code
+                : $defaultDiv[0];
+            $divisionName = $existing && $existing->role === $role && $existing->division_name
+                ? $existing->division_name
+                : $defaultDiv[1];
         }
 
         $isActive = $request->boolean('is_active', true);
@@ -319,8 +383,8 @@ class UserManagementController extends Controller
         $user->email = $validated['email'] ?? null;
         $user->phone = $validated['phone'] ?? null;
         $user->role = $role;
-        $user->division_code = strtoupper(trim($validated['division_code']));
-        $user->division_name = trim($validated['division_name']);
+        $user->division_code = $divisionCode;
+        $user->division_name = $divisionName;
         $user->supervisor_id = $supervisorId;
         $user->is_active = $isActive;
 
@@ -332,6 +396,16 @@ class UserManagementController extends Controller
         }
 
         $user->save();
+
+        // Sync subordinates' division_code & division_name when an Atasan's division is updated
+        if ($role === 'atasan') {
+            User::where('supervisor_id', $user->id)
+                ->where('role', 'karyawan')
+                ->update([
+                    'division_code' => $divisionCode,
+                    'division_name' => $divisionName,
+                ]);
+        }
 
         // Record safe diff without password
         $changes = [];

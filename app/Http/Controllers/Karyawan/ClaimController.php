@@ -16,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -386,6 +387,16 @@ class ClaimController extends Controller
             $claim->title = trim((string) $request->input('title'));
             $claim->no_receipt_reason = $noReceiptReason !== '' ? $noReceiptReason : null;
             $claim->status = $newStatus;
+
+            $empSigData = (string) $request->input('employee_signature_data', '');
+            if ($empSigData !== '' && str_starts_with($empSigData, 'data:image/png;base64,')) {
+                $rawSig = base64_decode(substr($empSigData, strlen('data:image/png;base64,')), true);
+                if ($rawSig !== false && strlen($rawSig) <= 5 * 1024 * 1024) {
+                    $sigPath = 'signatures/emp-' . $user->id . '-' . time() . '.png';
+                    Storage::disk('public')->put($sigPath, $rawSig);
+                    $claim->employee_signature_snapshot = $sigPath;
+                }
+            }
 
             if ($isSubmit) {
                 $claim->submitted_at = now();

@@ -53,6 +53,14 @@ class ApprovalPdfService
                 $signatureDataUri = $this->toDataUri($sigFullPath);
             }
 
+            $employeeSignatureDataUri = null;
+            if ($claim->employee_signature_snapshot) {
+                $empSigFullPath = str_starts_with($claim->employee_signature_snapshot, 'images/')
+                    ? public_path($claim->employee_signature_snapshot)
+                    : storage_path('app/public/' . ltrim($claim->employee_signature_snapshot, '/'));
+                $employeeSignatureDataUri = $this->toDataUri($empSigFullPath);
+            }
+
             $receiptImages = [];
             foreach ($claim->items as $item) {
                 foreach ($item->attachments as $att) {
@@ -74,6 +82,7 @@ class ApprovalPdfService
                 'claim' => $claim,
                 'logoDataUri' => $logoDataUri,
                 'signatureDataUri' => $signatureDataUri,
+                'employeeSignatureDataUri' => $employeeSignatureDataUri,
                 'receiptImages' => $receiptImages,
             ])->render();
 

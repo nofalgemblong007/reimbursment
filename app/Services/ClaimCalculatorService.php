@@ -128,26 +128,28 @@ class ClaimCalculatorService
 
                 if ($zone === 'jabodetabek') {
                     $customer = trim((string) ($raw['customer_name'] ?? ''));
-                    if ($customer === '') {
-                        throw ValidationException::withMessages([
-                            "items.$index.customer_name" => "Rincian #$rowNum: Nama customer wajib diisi untuk UM Jabodetabek.",
-                        ]);
-                    }
-                    $result['customer_name'] = $customer;
+                    $result['customer_name'] = $customer !== '' ? $customer : null;
                     $result['title'] = 'UM Jabodetabek';
-                    $result['description'] = $result['description'] ?: 'Customer: ' . $customer;
+                    $result['description'] = $result['description'] ?: ($customer !== '' ? 'Customer: ' . $customer : 'Uang Makan Jabodetabek');
                     $result['base_amount'] = $rates['um_jabodetabek'];
                     $result['amount'] = $rates['um_jabodetabek'];
                 } elseif ($zone === 'luar_kota') {
                     $city = trim((string) ($raw['destination_city'] ?? ''));
+                    $customer = trim((string) ($raw['customer_name'] ?? ''));
                     if ($city === '') {
                         throw ValidationException::withMessages([
                             "items.$index.destination_city" => "Rincian #$rowNum: Kota tujuan wajib diisi untuk UM Luar Kota.",
                         ]);
                     }
+                    if ($customer === '') {
+                        throw ValidationException::withMessages([
+                            "items.$index.customer_name" => "Rincian #$rowNum: Nama customer wajib diisi untuk UM Luar Kota.",
+                        ]);
+                    }
                     $result['destination_city'] = $city;
+                    $result['customer_name'] = $customer;
                     $result['title'] = 'UM Luar Kota (' . $city . ')';
-                    $result['description'] = $result['description'] ?: 'Perjalanan dinas luar kota ke ' . $city;
+                    $result['description'] = $result['description'] ?: 'Customer: ' . $customer . ' · Kota: ' . $city;
                     $result['base_amount'] = $rates['um_luar_kota'];
                     $result['amount'] = $rates['um_luar_kota'];
                 } else {

@@ -65,15 +65,26 @@
         <div class="pt-4 border-t border-slate-100 space-y-2">
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Foto Profil (JPEG/PNG ≤ 5 MB)</label>
             <div class="flex flex-wrap items-center gap-4">
-                @if($user->avatarUrl())
-                    <img src="{{ $user->avatarUrl() }}" alt="Foto Profil" class="w-16 h-16 rounded-full object-cover border border-slate-300">
-                    <label class="inline-flex items-center gap-1.5 text-xs text-red-600 font-semibold cursor-pointer">
-                        <input type="checkbox" name="remove_avatar" value="1" class="rounded border-slate-300">
-                        <span>Hapus foto profil saat ini</span>
-                    </label>
-                @endif
-                <input type="file" name="avatar" accept="image/jpeg,image/png"
-                       class="block text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-semibold">
+                <div class="relative shrink-0">
+                    @if($user->avatarUrl())
+                        <img id="avatar-preview-img" src="{{ $user->avatarUrl() }}" alt="Foto Profil" class="w-16 h-16 rounded-full object-cover border border-slate-300">
+                    @else
+                        <img id="avatar-preview-img" src="" alt="Foto Profil" class="hidden w-16 h-16 rounded-full object-cover border border-slate-300">
+                        <span id="avatar-initials-fallback" class="w-16 h-16 rounded-full bg-[#155EEF] text-white text-lg font-extrabold flex items-center justify-center border border-slate-200">
+                            {{ strtoupper(substr($user->name ?? 'U', 0, 2)) }}
+                        </span>
+                    @endif
+                </div>
+                <div class="space-y-2">
+                    <input type="file" name="avatar" id="avatar-file-input" accept="image/jpeg,image/png"
+                           class="block text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-semibold cursor-pointer">
+                    @if($user->avatarUrl())
+                        <label class="inline-flex items-center gap-1.5 text-xs text-red-600 font-semibold cursor-pointer">
+                            <input type="checkbox" name="remove_avatar" value="1" class="rounded border-slate-300">
+                            <span>Hapus foto profil saat ini</span>
+                        </label>
+                    @endif
+                </div>
             </div>
         </div>
 
@@ -109,3 +120,25 @@
     </form>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const input = document.getElementById('avatar-file-input');
+        const img = document.getElementById('avatar-preview-img');
+        const fallback = document.getElementById('avatar-initials-fallback');
+        if (!input || !img) return;
+        input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                img.src = e.target.result;
+                img.classList.remove('hidden');
+                if (fallback) fallback.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        });
+    });
+</script>
+@endpush

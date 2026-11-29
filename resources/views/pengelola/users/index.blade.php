@@ -15,6 +15,7 @@
                 <option value="">Semua Role</option>
                 <option value="karyawan" {{ $roleFilter === 'karyawan' ? 'selected' : '' }}>Karyawan</option>
                 <option value="atasan" {{ $roleFilter === 'atasan' ? 'selected' : '' }}>Atasan</option>
+                <option value="finance" {{ $roleFilter === 'finance' ? 'selected' : '' }}>Finance</option>
                 <option value="admin" {{ $roleFilter === 'admin' ? 'selected' : '' }}>Admin</option>
                 <option value="pengelola" {{ $roleFilter === 'pengelola' ? 'selected' : '' }}>Pengelola</option>
             </select>
@@ -91,21 +92,17 @@
                                     </a>
 
                                     <button type="button"
-                                            onclick="openResetPasswordModal({{ $u->id }}, '{{ e($u->name) }}', '{{ e($u->username) }}')"
-                                            class="inline-block px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-bold text-blue-700 cursor-pointer">
+                                            onclick="openResetPasswordModal('{{ route('pengelola.users.reset-password', $u) }}', '{{ e($u->name) }}', '{{ e($u->username) }}')"
+                                            class="inline-block px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs font-bold text-blue-700 cursor-pointer border-0">
                                         Reset Password
                                     </button>
 
                                     @if($u->id !== auth()->id())
-                                        <form action="{{ route('pengelola.users.toggle-active', $u) }}" method="POST" class="inline"
-                                              onsubmit="return confirm('Konfirmasi: {{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }} akun {{ e($u->name) }} ({{ e($u->username) }})?');">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button type="submit"
-                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer {{ $u->is_active ? 'bg-red-50 hover:bg-red-100 text-red-700' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700' }}">
-                                                {{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                            </button>
-                                        </form>
+                                        <button type="button"
+                                                onclick="openDeleteUserModal('{{ route('pengelola.users.destroy', $u) }}', '{{ e($u->name) }}', '{{ e($u->username) }}', '{{ e($u->roleLabel()) }}')"
+                                                class="inline-block px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-xs font-bold text-red-700 cursor-pointer border-0">
+                                            Hapus
+                                        </button>
                                     @endif
                                 </td>
                             </tr>
@@ -153,13 +150,46 @@
         </form>
     </div>
 </div>
+<!-- Delete User Confirmation Modal (Bootstrap 5) -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-labelledby="deleteUserLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content rounded-2xl border-0 shadow-xl overflow-hidden">
+            <div class="modal-header border-b border-slate-100 px-5 py-3.5 bg-red-50">
+                <h5 class="modal-title text-sm font-extrabold text-red-800 m-0" id="deleteUserLabel">
+                    <i class="bi bi-trash3-fill me-1"></i> Konfirmasi Hapus Akun
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form id="delete-user-form" method="POST">
+                @csrf
+                @method('DELETE')
+                <div class="modal-body px-5 py-4 text-xs text-slate-700 leading-relaxed space-y-2">
+                    <p class="m-0">
+                        Anda yakin ingin menghapus akun <strong id="delete-user-target"></strong>?
+                    </p>
+                    <p class="m-0 text-slate-500">
+                        Akun ini akan langsung kehilangan akses login (karyawan resign). Riwayat pengajuan &amp; dokumen PDF lama tetap aman dan tidak terhapus.
+                    </p>
+                </div>
+                <div class="modal-footer border-t border-slate-100 px-5 py-3 flex justify-end gap-2">
+                    <button type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer" data-bs-dismiss="modal">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold border-0 cursor-pointer">
+                        Ya, Hapus Akun
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
 <script>
-    function openResetPasswordModal(userId, name, username) {
+    function openResetPasswordModal(resetUrl, name, username) {
         document.getElementById('reset-pw-target-name').textContent = `${name} (${username})`;
-        document.getElementById('reset-pw-form').action = `/pengelola/pengguna/${userId}/reset-password`;
+        document.getElementById('reset-pw-form').action = resetUrl;
         const modal = document.getElementById('reset-pw-modal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -168,6 +198,14 @@
         const modal = document.getElementById('reset-pw-modal');
         modal.classList.add('hidden');
         modal.classList.remove('flex');
+    }
+    function openDeleteUserModal(deleteUrl, name, username, roleLabel) {
+        document.getElementById('delete-user-target').textContent = `${name} (${username} · ${roleLabel})`;
+        document.getElementById('delete-user-form').action = deleteUrl;
+        const el = document.getElementById('deleteUserModal');
+        if (el && window.bootstrap) {
+            window.bootstrap.Modal.getOrCreateInstance(el).show();
+        }
     }
 </script>
 @endpush

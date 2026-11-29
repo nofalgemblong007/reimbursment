@@ -27,6 +27,7 @@ Route::middleware('auth')->group(function () {
     // Shared Profile (all 4 roles)
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/profil/foto/{user}', [ProfileController::class, 'avatar'])->name('profile.avatar');
 
     // In-App Notifications
     Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'read'])->name('notifications.read');
@@ -114,6 +115,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/pengguna/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
             Route::put('/pengguna/{user}', [UserManagementController::class, 'update'])->name('users.update');
             Route::patch('/pengguna/{user}/toggle-aktif', [UserManagementController::class, 'toggleActive'])->name('users.toggle-active');
+            Route::delete('/pengguna/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
             Route::post('/pengguna/{user}/reset-password', [UserManagementController::class, 'resetPassword'])->name('users.reset-password');
             Route::get('/hari-libur', [UserManagementController::class, 'holidays'])->name('holidays.index');
             Route::post('/hari-libur', [UserManagementController::class, 'storeHoliday'])->name('holidays.store');

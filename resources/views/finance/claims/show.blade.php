@@ -149,6 +149,7 @@
                         <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#155EEF] font-bold" id="elaMetricMean">Mean Diff: -</span>
                         <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#155EEF] font-bold" id="elaMetricMax">Max Diff: -</span>
                         <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-bold" id="elaMetricHigh">Kontras Tinggi: -</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold" id="elaMetricZScore">Patch 20x20 Z-Score: -</span>
                         <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold" id="elaParamDims">Resolusi: -</span>
                     </div>
 
@@ -156,11 +157,11 @@
 
                     <div class="flex flex-wrap items-end gap-2.5 pt-2 border-t border-slate-100">
                         <div>
-                            <label for="elaQualitySelect" class="block text-[11px] font-bold text-slate-600 mb-1">Kualitas JPEG</label>
+                            <label for="elaQualitySelect" class="block text-[11px] font-bold text-slate-600 mb-1">Kualitas Gambar</label>
                             <select id="elaQualitySelect" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs">
                                 <option value="75">75%</option>
-                                <option value="85">85%</option>
-                                <option value="90" selected>90% (Default)</option>
+                                <option value="85" selected>85% (Default)</option>
+                                <option value="90">90%</option>
                                 <option value="92">92%</option>
                                 <option value="95">95%</option>
                             </select>
@@ -286,7 +287,7 @@
             btnEl.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Menganalisis...';
         }
 
-        const quality = customParams?.quality || document.getElementById('elaQualitySelect')?.value || 90;
+        const quality = customParams?.quality || document.getElementById('elaQualitySelect')?.value || 85;
         const scale = customParams?.scale || document.getElementById('elaScaleSelect')?.value || 18;
         const mode = customParams?.mode || document.getElementById('elaModeSelect')?.value || 'rgb';
 
@@ -337,6 +338,7 @@
             document.getElementById('elaMetricMean').textContent = 'Mean Diff: ' + data.mean_diff;
             document.getElementById('elaMetricMax').textContent = 'Max Diff: ' + data.max_diff;
             document.getElementById('elaMetricHigh').textContent = 'Kontras Tinggi: ' + data.high_diff_pct + '%';
+            document.getElementById('elaMetricZScore').textContent = 'Patch 20x20 Z-Score: ' + (data.peak_z_score ?? '-') + ' (Rasio ' + (data.max_to_median_ratio ?? data.block_anomaly_ratio ?? '-') + 'x)';
             document.getElementById('elaParamDims').textContent = 'Resolusi: ' + data.width + ' × ' + data.height + ' px';
             document.getElementById('elaParamTiming').textContent = (data.cached ? 'Dari Cache' : 'Diproses baru') + ' (' + data.processing_ms + ' ms)';
             document.getElementById('elaForensicNote').textContent = data.forensic_note || '';

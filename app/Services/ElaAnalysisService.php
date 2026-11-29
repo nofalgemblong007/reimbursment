@@ -35,14 +35,14 @@ class ElaAnalysisService
         ?int $scale = null,
         string $mode = 'rgb'
     ): array {
-        $quality = max(50, min(98, $quality ?? (int) config('klaimku.ela.quality', 90)));
+        $quality = max(50, min(98, $quality ?? (int) config('klaimku.ela.quality', 85)));
         $scale = max(5, min(50, $scale ?? (int) config('klaimku.ela.scale', 18)));
         $mode = in_array($mode, ['rgb', 'heatmap'], true) ? $mode : 'rgb';
         $maxDim = max(400, (int) config('klaimku.ela.max_dimension', 1600));
 
         $sourcePath = $this->resolveAttachmentPath($attachment);
         $mtime = @filemtime($sourcePath) ?: 0;
-        $baseKey = sprintf('ela-cache/ela-v2-%d-q%d-s%d-%s-%d', $attachment->id, $quality, $scale, $mode, $mtime);
+        $baseKey = sprintf('ela-cache/ela-v7-%d-q%d-s%d-%s-%d', $attachment->id, $quality, $scale, $mode, $mtime);
         $cachePath = $baseKey . '.png';
         $metaPath = $baseKey . '.json';
 
@@ -63,12 +63,15 @@ class ElaAnalysisService
                 'max_diff' => (int) ($meta['max_diff'] ?? 0),
                 'high_diff_pct' => (float) ($meta['high_diff_pct'] ?? 0.0),
                 'block_anomaly_ratio' => (float) ($meta['block_anomaly_ratio'] ?? 1.0),
+                'max_to_median_ratio' => (float) ($meta['max_to_median_ratio'] ?? ($meta['block_anomaly_ratio'] ?? 1.0)),
+                'peak_z_score' => (float) ($meta['peak_z_score'] ?? 0.0),
+                'flat_blocks' => (int) ($meta['flat_blocks'] ?? 0),
                 'source_format' => (string) ($meta['source_format'] ?? 'UNKNOWN'),
                 'prediction' => (string) ($meta['prediction'] ?? 'Cenderung Asli'),
                 'is_manipulated' => (bool) ($meta['is_manipulated'] ?? false),
                 'confidence_pct' => (float) ($meta['confidence_pct'] ?? 75.0),
                 'tamper_score' => (float) ($meta['tamper_score'] ?? 0.25),
-                'model_engine' => (string) ($meta['model_engine'] ?? 'php_gd_statistical_fallback'),
+                'model_engine' => (string) ($meta['model_engine'] ?? 'php_gd_patch20_zscore_fallback'),
                 'exif' => $meta['exif'] ?? ['has_exif' => false, 'software' => null, 'camera' => null, 'datetime' => null, 'suspicious_software' => false, 'notes' => '-'],
                 'forensic_note' => (string) ($meta['forensic_note'] ?? ''),
                 'disclaimer' => self::DISCLAIMER,
@@ -84,6 +87,9 @@ class ElaAnalysisService
             'max_diff' => $computed['max_diff'],
             'high_diff_pct' => $computed['high_diff_pct'],
             'block_anomaly_ratio' => $computed['block_anomaly_ratio'],
+            'max_to_median_ratio' => $computed['max_to_median_ratio'],
+            'peak_z_score' => $computed['peak_z_score'],
+            'flat_blocks' => $computed['flat_blocks'] ?? 0,
             'source_format' => $computed['source_format'],
             'prediction' => $computed['prediction'],
             'is_manipulated' => $computed['is_manipulated'],
@@ -107,6 +113,9 @@ class ElaAnalysisService
             'max_diff' => $computed['max_diff'],
             'high_diff_pct' => $computed['high_diff_pct'],
             'block_anomaly_ratio' => $computed['block_anomaly_ratio'],
+            'max_to_median_ratio' => $computed['max_to_median_ratio'],
+            'peak_z_score' => $computed['peak_z_score'],
+            'flat_blocks' => $computed['flat_blocks'] ?? 0,
             'source_format' => $computed['source_format'],
             'prediction' => $computed['prediction'],
             'is_manipulated' => $computed['is_manipulated'],
@@ -129,7 +138,7 @@ class ElaAnalysisService
         string $mode = 'rgb',
         string $originalName = 'receipt.jpg'
     ): array {
-        $quality = max(50, min(98, $quality ?? (int) config('klaimku.ela.quality', 90)));
+        $quality = max(50, min(98, $quality ?? (int) config('klaimku.ela.quality', 85)));
         $scale = max(5, min(50, $scale ?? (int) config('klaimku.ela.scale', 18)));
         $mode = in_array($mode, ['rgb', 'heatmap'], true) ? $mode : 'rgb';
         $maxDim = max(400, (int) config('klaimku.ela.max_dimension', 1600));
@@ -149,6 +158,9 @@ class ElaAnalysisService
             'max_diff' => $computed['max_diff'],
             'high_diff_pct' => $computed['high_diff_pct'],
             'block_anomaly_ratio' => $computed['block_anomaly_ratio'],
+            'max_to_median_ratio' => $computed['max_to_median_ratio'],
+            'peak_z_score' => $computed['peak_z_score'],
+            'flat_blocks' => $computed['flat_blocks'] ?? 0,
             'source_format' => $computed['source_format'],
             'prediction' => $computed['prediction'],
             'is_manipulated' => $computed['is_manipulated'],
@@ -241,7 +253,10 @@ class ElaAnalysisService
                 'mean_diff' => (float) ($data['mean_diff'] ?? 0.0),
                 'max_diff' => (int) ($data['max_diff'] ?? 0),
                 'high_diff_pct' => (float) ($data['high_diff_pct'] ?? 0.0),
-                'block_anomaly_ratio' => (float) ($data['block_anomaly_ratio'] ?? 1.0),
+                'block_anomaly_ratio' => (float) ($data['max_to_median_ratio'] ?? ($data['block_anomaly_ratio'] ?? 1.0)),
+                'max_to_median_ratio' => (float) ($data['max_to_median_ratio'] ?? ($data['block_anomaly_ratio'] ?? 1.0)),
+                'peak_z_score' => (float) ($data['peak_z_score'] ?? 0.0),
+                'flat_blocks' => (int) ($data['flat_blocks'] ?? 0),
                 'source_format' => (string) ($data['source_format'] ?? 'UNKNOWN'),
                 'prediction' => (string) ($data['prediction'] ?? 'Cenderung Asli'),
                 'is_manipulated' => (bool) ($data['is_manipulated'] ?? false),
@@ -285,6 +300,47 @@ class ElaAnalysisService
         imagecopy($flatOrig, $origImg, 0, 0, 0, 0, $w, $h);
         imagedestroy($origImg);
 
+        // 16x16 flat-box / whiteout detection in center ROI (12%-88% H and W)
+        $roiY0 = (int) floor($h * 0.12);
+        $roiY1 = (int) floor($h * 0.88);
+        $roiX0 = (int) floor($w * 0.12);
+        $roiX1 = (int) floor($w * 0.88);
+        $roiStats = [];
+        for ($by = $roiY0; $by <= $roiY1 - 16; $by += 16) {
+            for ($bx = $roiX0; $bx <= $roiX1 - 16; $bx += 16) {
+                $sum = 0.0;
+                $sumSq = 0.0;
+                $n = 16 * 16 * 3;
+                for ($py = $by; $py < $by + 16; $py++) {
+                    for ($px = $bx; $px < $bx + 16; $px++) {
+                        $rgb = imagecolorat($flatOrig, $px, $py);
+                        $r = ($rgb >> 16) & 0xFF;
+                        $g = ($rgb >> 8) & 0xFF;
+                        $b = $rgb & 0xFF;
+                        $sum += ($r + $g + $b);
+                        $sumSq += ($r * $r + $g * $g + $b * $b);
+                    }
+                }
+                $mean = $sum / $n;
+                $variance = max(0.0, ($sumSq / $n) - ($mean * $mean));
+                $roiStats[] = [$mean, sqrt($variance)];
+            }
+        }
+        $flatBlocks = 0;
+        if (count($roiStats) > 0) {
+            $stds = array_column($roiStats, 1);
+            sort($stds);
+            $medianRoiStd = $stds[(int) floor(count($stds) / 2)];
+            $isNoisyCamera = $medianRoiStd >= 1.8;
+            foreach ($roiStats as [$bMean, $bStd]) {
+                if ($bMean >= 15.0 && $bMean <= 252.0 && $bStd < 1.1) {
+                    $flatBlocks++;
+                } elseif ($isNoisyCamera && $bMean > 252.0 && $bStd < 0.6) {
+                    $flatBlocks++;
+                }
+            }
+        }
+
         ob_start();
         imagejpeg($flatOrig, null, $quality);
         $recompressedBytes = ob_get_clean();
@@ -301,9 +357,9 @@ class ElaAnalysisService
         $highDiffPixels = 0;
         $totalPixels = max(1, $w * $h);
 
-        // 8x8 block grid sums for localized tampering detection
-        $gridCols = 8;
-        $gridRows = 8;
+        // 20x20 patch grid sums for sensitive localized tampering detection
+        $gridCols = 20;
+        $gridRows = 20;
         $blockSums = array_fill(0, $gridRows * $gridCols, 0.0);
         $blockCounts = array_fill(0, $gridRows * $gridCols, 0);
 
@@ -367,41 +423,67 @@ class ElaAnalysisService
                 $blockMeans[] = $bSum / $blockCounts[$idx];
             }
         }
-        sort($blockMeans);
-        $medianBlock = count($blockMeans) > 0 ? $blockMeans[(int) floor(count($blockMeans) / 2)] : 0.0;
-        $p95Block = count($blockMeans) > 0 ? $blockMeans[max(0, (int) floor(count($blockMeans) * 0.95) - 1)] : 0.0;
-        $blockRatio = round($p95Block / max(0.35, $medianBlock), 2);
+        $nBlocks = count($blockMeans);
+        if ($nBlocks >= 4) {
+            $sortedAsc = $blockMeans;
+            sort($sortedAsc);
+            $medianBlock = $sortedAsc[(int) floor($nBlocks / 2)];
+            $top2Mean = ($sortedAsc[$nBlocks - 1] + $sortedAsc[$nBlocks - 2]) / 2.0;
 
-        $score = 0.14;
+            $meanBlock = array_sum($blockMeans) / $nBlocks;
+            $variance = 0.0;
+            foreach ($blockMeans as $bm) {
+                $variance += ($bm - $meanBlock) ** 2;
+            }
+            $stdBlock = sqrt($variance / $nBlocks);
+
+            $maxToMedianRatio = round($top2Mean / max(0.25, $medianBlock), 2);
+            $peakZScore = round(($top2Mean - $medianBlock) / max(0.25, $stdBlock), 2);
+        } else {
+            $maxToMedianRatio = 1.0;
+            $peakZScore = 0.0;
+        }
+
+        $score = 0.10;
         if (!empty($exifInfo['suspicious_software'])) {
+            $score += 0.48;
+        }
+        if ($flatBlocks >= 2) {
             $score += 0.42;
+        } elseif ($flatBlocks === 1) {
+            $score += 0.25;
         }
-        if ($blockRatio >= 3.2) {
-            $score += 0.24;
-        } elseif ($blockRatio >= 2.2) {
-            $score += 0.12;
+        if ($maxToMedianRatio >= 7.5) {
+            $score += 0.28;
+        } elseif ($maxToMedianRatio >= 4.2) {
+            $score += 0.18;
+        } elseif ($maxToMedianRatio >= 2.8) {
+            $score += 0.10;
         }
-        if ($highDiffPct >= 18.0) {
+        if ($peakZScore >= 4.5) {
             $score += 0.22;
-        } elseif ($highDiffPct >= 9.0) {
-            $score += 0.12;
-        } elseif ($highDiffPct >= 4.0) {
+        } elseif ($peakZScore >= 3.2) {
+            $score += 0.13;
+        } elseif ($peakZScore >= 2.2) {
+            $score += 0.06;
+        }
+        if ($maxDiff >= 60) {
+            $score += 0.10;
+        } elseif ($maxDiff >= 28) {
             $score += 0.05;
         }
-        if ($maxDiff >= 45) {
-            $score += 0.14;
-        } elseif ($maxDiff >= 28) {
-            $score += 0.07;
+        if ($highDiffPct >= 10.0) {
+            $score += 0.10;
         }
-        if ($sourceFormat !== 'JPEG' && empty($exifInfo['suspicious_software'])) {
-            $score -= 0.08;
+        if (empty($exifInfo['has_exif']) && ($flatBlocks >= 1 || ($maxToMedianRatio >= 4.0 && $peakZScore >= 4.0))) {
+            $score += 0.12;
         }
         $tamperScore = max(0.05, min(0.97, $score));
         $isManipulated = $tamperScore >= 0.50;
         $prediction = $isManipulated ? 'Terindikasi Manipulasi' : 'Cenderung Asli';
         $confidencePct = round(max(50.0, min(99.5, ($isManipulated ? $tamperScore : 1.0 - $tamperScore) * 100)), 1);
 
-        $forensicNote = $this->buildForensicNote($sourceFormat, $meanDiff, $maxDiff, $highDiffPct, $blockRatio, $prediction, $confidencePct, $exifInfo);
+        $forensicNote = $this->buildForensicNote($sourceFormat, $meanDiff, $maxDiff, $highDiffPct, $maxToMedianRatio, $peakZScore, $flatBlocks, $prediction, $confidencePct, $exifInfo);
 
         return [
             'png_bytes' => $elaPngBytes,
@@ -410,13 +492,16 @@ class ElaAnalysisService
             'mean_diff' => $meanDiff,
             'max_diff' => $maxDiff,
             'high_diff_pct' => $highDiffPct,
-            'block_anomaly_ratio' => $blockRatio,
+            'block_anomaly_ratio' => $maxToMedianRatio,
+            'max_to_median_ratio' => $maxToMedianRatio,
+            'peak_z_score' => $peakZScore,
+            'flat_blocks' => $flatBlocks,
             'source_format' => $sourceFormat,
             'prediction' => $prediction,
             'is_manipulated' => $isManipulated,
             'confidence_pct' => $confidencePct,
             'tamper_score' => round($tamperScore, 4),
-            'model_engine' => 'php_gd_statistical_fallback',
+            'model_engine' => 'php_gd_patch20_flatbox_zscore_fallback',
             'exif' => $exifInfo,
             'forensic_note' => $forensicNote,
         ];
@@ -494,14 +579,16 @@ class ElaAnalysisService
         float $meanDiff,
         int $maxDiff,
         float $highDiffPct,
-        float $blockRatio,
+        float $maxToMedianRatio,
+        float $peakZScore,
+        int $flatBlocks,
         string $prediction,
         float $confidencePct,
         array $exifInfo
     ): string {
-        $base = "Prediksi AI/ELA: {$prediction} (Confidence {$confidencePct}%). Mean Diff {$meanDiff}, Max Diff {$maxDiff}, Area Kontras Tinggi {$highDiffPct}%, Rasio Blok {$blockRatio}x.";
-        if ($format !== 'JPEG') {
-            $base .= " Format asli {$format} (non-JPEG); perbedaan tepi teks/objek wajar muncul.";
+        $base = "Prediksi AI/ELA: {$prediction} (Confidence {$confidencePct}%). Patch 20x20 Z-Score {$peakZScore}, Rasio {$maxToMedianRatio}x, Max Diff {$maxDiff}, Kontras Tinggi {$highDiffPct}%, Kotak Polos: {$flatBlocks}.";
+        if ($flatBlocks > 0) {
+            $base .= " Terdeteksi {$flatBlocks} area kotak polos tidak wajar (std < 1.2) yang berpotensi menutupi teks/nominal.";
         }
         if (!empty($exifInfo['notes'])) {
             $base .= ' ' . $exifInfo['notes'];

@@ -13,7 +13,7 @@
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#155EEF]">Alat Bantu Pemeriksaan Citra</span>
                 <h2 class="text-base font-extrabold text-[#151923] m-0">Scan Foto Bon Secara Langsung (Upload)</h2>
                 <p class="text-xs text-slate-500 mt-0.5 mb-0">
-                    Parameter aktif: Kualitas JPEG <strong>{{ $elaQuality }}%</strong> · Faktor Penguatan <strong>{{ $elaScale }}x</strong>
+                    Parameter aktif: Kualitas Gambar <strong>{{ $elaQuality }}%</strong> · Faktor Penguatan <strong>{{ $elaScale }}x</strong>
                 </p>
             </div>
         </div>
@@ -26,11 +26,11 @@
                        class="w-full rounded-xl border border-slate-300 bg-[#F4F6FA]/50 px-3.5 py-2 text-sm text-[#151923]">
             </div>
             <div class="sm:col-span-2">
-                <label for="upload_quality" class="block text-xs font-bold text-slate-700 mb-1.5">Kualitas JPEG</label>
+                <label for="upload_quality" class="block text-xs font-bold text-slate-700 mb-1.5">Kualitas Gambar</label>
                 <select id="upload_quality" class="w-full h-11 rounded-xl border border-slate-300 px-3 text-sm">
                     <option value="75">75%</option>
-                    <option value="85">85%</option>
-                    <option value="90" selected>90%</option>
+                    <option value="85" selected>85% (Default)</option>
+                    <option value="90">90%</option>
                     <option value="92">92%</option>
                     <option value="95">95%</option>
                 </select>
@@ -254,7 +254,7 @@
                     document.getElementById('uploadExifInfo').textContent = 'Metadata EXIF: ' + (exifParts.length ? exifParts.join(' · ') : 'Tidak tersedia');
 
                     document.getElementById('uploadMetaName').textContent = data.original_name + ' (' + (data.source_format || '-') + ')';
-                    document.getElementById('uploadMetaParams').textContent = 'Kualitas JPEG: ' + data.quality + '% · Penguatan: ' + data.scale + 'x (' + data.mode.toUpperCase() + ')';
+                    document.getElementById('uploadMetaParams').textContent = 'Kualitas Gambar: ' + data.quality + '% · Penguatan: ' + data.scale + 'x (' + data.mode.toUpperCase() + ')';
                     document.getElementById('uploadMetaMetrics').textContent = 'Mean Diff: ' + data.mean_diff + ' · Max Diff: ' + data.max_diff + ' · Kontras Tinggi: ' + data.high_diff_pct + '%';
                     document.getElementById('uploadMetaDims').textContent = 'Resolusi: ' + data.width + ' × ' + data.height + ' px';
                     document.getElementById('uploadMetaTime').textContent = 'Waktu proses: ' + data.processing_ms + ' ms';
@@ -289,7 +289,7 @@
             if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal memproses ELA.');
 
             document.getElementById('scannerModalSub').textContent = label;
-            document.getElementById('scannerModalParams').textContent = 'Kualitas JPEG: ' + data.quality + '% · Faktor Penguatan: ' + data.scale + 'x · ' + data.width + '×' + data.height + ' px';
+            document.getElementById('scannerModalParams').textContent = 'Kualitas Gambar: ' + data.quality + '% · Faktor Penguatan: ' + data.scale + 'x · ' + data.width + '×' + data.height + ' px';
             document.getElementById('scannerModalTime').textContent = (data.cached ? 'Dari Cache' : 'Diproses baru') + ' (' + data.processing_ms + ' ms)';
             document.getElementById('scannerModalOrig').src = data.original_url;
             document.getElementById('scannerModalEla').src = data.ela_image_url;

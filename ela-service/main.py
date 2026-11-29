@@ -210,62 +210,127 @@ def apply_heatmap(gray_arr: np.ndarray) -> np.ndarray:
     return np.stack([r, g, b], axis=-1).astype(np.uint8)
 
 
-def compute_block_anomaly_ratio(diff_gray: np.ndarray) -> float:
-    """Measure localized tampering via 8x8 block mean variance (max block / median block)."""
+def detect_flat_box_anomaly(orig_arr: np.ndarray) -> int:
+    """
+    Detect unnatural solid-color / whiteout cover boxes (e.g. used to hide/replace receipt text or amounts)
+    in the center ROI (12%-88% H and 12%-88% W) using 16x16 pixel blocks.
+    - Blocks with mean in [15.0, 252.0] and std < 1.1 are flagged as flat painted patches.
+    - On camera-like photos (median ROI block std >= 1.8), even pure whiteout patches (> 252.0, std < 0.6)
+      are flagged because real camera paper always has sensor noise.
+    """
+    h, w = orig_arr.shape[:2]
+    y_start, y_end = int(h * 0.12), int(h * 0.88)
+    x_start, x_end = int(w * 0.12), int(w * 0.88)
+    block_size = 16
+
+    block_stats: list[tuple[float, float]] = []
+    for y in range(y_start, y_end - block_size + 1, block_size):
+        for x in range(x_start, x_end - block_size + 1, block_size):
+            block = orig_arr[y : y + block_size, x : x + block_size]
+            block_stats.append((float(block.mean()), float(block.std())))
+
+    if not block_stats:
+        return 0
+
+    median_roi_std = float(np.median([s for _, s in block_stats]))
+    is_noisy_camera = median_roi_std >= 1.8
+
+    flat_blocks = 0
+    for mean_val, std_val in block_stats:
+        if 15.0 <= mean_val <= 252.0 and std_val < 1.1:
+            flat_blocks += 1
+        elif is_noisy_camera and mean_val > 252.0 and std_val < 0.6:
+            flat_blocks += 1
+
+    return flat_blocks
+
+
+def compute_block_anomaly_ratio(diff_gray: np.ndarray) -> tuple[float, float]:
+    """
+    Patch-Based Local Anomaly on a fine 20x20 grid.
+    Takes the average of the top 2 hottest blocks (top2_mean) to detect small localized edits
+    (e.g., altered nominal or date) and returns (block_ratio, peak_z_score).
+    """
     h, w = diff_gray.shape
-    bh = max(16, h // 8)
-    bw = max(16, w // 8)
+    grid_rows, grid_cols = 20, 20
     block_means: list[float] = []
-    for y in range(0, h - bh + 1, bh):
-        for x in range(0, w - bw + 1, bw):
-            block_means.append(float(diff_gray[y : y + bh, x : x + bw].mean()))
+
+    for gy in range(grid_rows):
+        y0 = int(gy * h / grid_rows)
+        y1 = max(y0 + 1, int((gy + 1) * h / grid_rows)) if gy < grid_rows - 1 else h
+        if y1 - y0 < 1:
+            continue
+        for gx in range(grid_cols):
+            x0 = int(gx * w / grid_cols)
+            x1 = max(x0 + 1, int((gx + 1) * w / grid_cols)) if gx < grid_cols - 1 else w
+            if x1 - x0 < 1:
+                continue
+            block_means.append(float(diff_gray[y0:y1, x0:x1].mean()))
 
     if len(block_means) < 4:
-        return 1.0
+        return 1.0, 0.0
 
     arr = np.array(block_means, dtype=np.float32)
+    sorted_desc = np.sort(arr)[::-1]
+    top2_mean = float(sorted_desc[:2].mean()) if len(sorted_desc) >= 2 else float(sorted_desc[0])
     median_val = float(np.median(arr))
-    p95_val = float(np.percentile(arr, 95))
-    return round(p95_val / max(0.35, median_val), 2)
+    std_val = float(np.std(arr))
+
+    block_ratio = round(top2_mean / max(0.25, median_val), 2)
+    peak_z_score = round((top2_mean - median_val) / max(0.25, std_val), 2)
+    return block_ratio, peak_z_score
 
 
 def fallback_statistical_score(
-    source_format: str,
     mean_diff: float,
     max_diff: int,
     high_diff_pct: float,
     block_ratio: float,
+    peak_z_score: float,
+    flat_blocks: int,
     exif: dict[str, Any],
 ) -> float:
     """
-    Heuristic anomaly score in [0, 1] when CNN weights (.h5/.onnx) are not yet loaded.
-    Combines localized block ELA variance, high-diff pixel ratio, max diff, and EXIF software flags.
+    Balanced Patch-Based Local Anomaly + Flat-Box + EXIF fallback score in [0, 1]
+    when CNN weights (.h5/.onnx) are not yet loaded. Avoids false positives on
+    normal receipt text edges & WhatsApp re-compression while catching flat-box
+    coverups, editor EXIF, and severe localized splicing.
     """
-    score = 0.14  # baseline authentic prior
+    score = 0.10  # baseline authentic prior
 
     if exif.get("suspicious_software"):
+        score += 0.48
+
+    if flat_blocks >= 2:
         score += 0.42
+    elif flat_blocks == 1:
+        score += 0.25
 
-    if block_ratio >= 3.2:
-        score += 0.24
-    elif block_ratio >= 2.2:
-        score += 0.12
+    if block_ratio >= 7.5:
+        score += 0.28
+    elif block_ratio >= 4.2:
+        score += 0.18
+    elif block_ratio >= 2.8:
+        score += 0.10
 
-    if high_diff_pct >= 18.0:
+    if peak_z_score >= 4.5:
         score += 0.22
-    elif high_diff_pct >= 9.0:
-        score += 0.12
-    elif high_diff_pct >= 4.0:
+    elif peak_z_score >= 3.2:
+        score += 0.13
+    elif peak_z_score >= 2.2:
+        score += 0.06
+
+    if max_diff >= 60:
+        score += 0.10
+    elif max_diff >= 28:
         score += 0.05
 
-    if max_diff >= 45:
-        score += 0.14
-    elif max_diff >= 28:
-        score += 0.07
+    if high_diff_pct >= 10.0:
+        score += 0.10
 
-    # Non-JPEG formats naturally show edge compression differences when re-saved as JPEG
-    if source_format != "JPEG" and not exif.get("suspicious_software"):
-        score -= 0.08
+    # Foto tanpa EXIF (WhatsApp / screenshot) yang memiliki kotak polos atau anomali lokal kuat
+    if not exif.get("has_exif") and (flat_blocks >= 1 or (block_ratio >= 4.0 and peak_z_score >= 4.0)):
+        score += 0.12
 
     return float(np.clip(score, 0.05, 0.97))
 
@@ -284,7 +349,7 @@ def health() -> dict[str, Any]:
 @app.post("/analyze")
 async def analyze_receipt(
     file: UploadFile = File(...),
-    quality: int = Form(90),
+    quality: int = Form(85),
     alpha: int = Form(18),
     mode: str = Form("rgb"),
     max_dimension: int = Form(1600),
@@ -340,7 +405,8 @@ async def analyze_receipt(
     mean_diff = round(float(diff_gray.mean()), 2)
     max_diff = int(abs_diff.max())
     high_diff_pct = round(float((diff_gray >= 6.0).mean() * 100.0), 2)
-    block_ratio = compute_block_anomaly_ratio(diff_gray)
+    max_to_median_ratio, peak_z_score = compute_block_anomaly_ratio(diff_gray)
+    flat_blocks = detect_flat_box_anomaly(orig_arr)
 
     ela_rgb_arr = np.clip(alpha * abs_diff, 0, 255).astype(np.uint8)
 
@@ -354,32 +420,38 @@ async def analyze_receipt(
     Image.fromarray(vis_arr, mode="RGB").save(out_buf, format="PNG", optimize=True)
     ela_b64 = base64.b64encode(out_buf.getvalue()).decode("ascii")
 
-    # Tahap 2: CNN inference (224x224 normalized) or statistical + EXIF fallback
+    # Tahap 2: CNN inference (224x224 normalized) or 20x20 patch Z-score + flat-box + EXIF fallback
     cnn_prob = MODEL_HOLDER.predict_ela_224(ela_rgb_arr)
     if cnn_prob is not None:
         tamper_score = cnn_prob
         model_engine = MODEL_HOLDER.engine
     else:
         tamper_score = fallback_statistical_score(
-            source_format, mean_diff, max_diff, high_diff_pct, block_ratio, exif_info
+            mean_diff, max_diff, high_diff_pct, max_to_median_ratio, peak_z_score, flat_blocks, exif_info
         )
-        model_engine = "ela_statistical_exif_fallback"
+        model_engine = "ela_patch20_flatbox_zscore_exif_fallback"
 
     is_manipulated = tamper_score >= 0.50
     prediction = "Terindikasi Manipulasi" if is_manipulated else "Cenderung Asli"
     confidence = tamper_score if is_manipulated else (1.0 - tamper_score)
     confidence_pct = round(float(np.clip(confidence * 100.0, 50.0, 99.5)), 1)
 
+    flat_box_note = (
+        f" Terdeteksi {flat_blocks} area kotak polos tidak wajar (std < 1.2) yang berpotensi menutupi teks/nominal."
+        if flat_blocks > 0
+        else ""
+    )
+
     if is_manipulated:
         forensic_note = (
             f"Prediksi AI/ELA: {prediction} (Confidence {confidence_pct}%). "
-            f"Rasio anomali blok {block_ratio}x, Max Diff {max_diff}, Area Kontras Tinggi {high_diff_pct}%. "
+            f"Anomali Patch 20x20: Z-Score {peak_z_score}, Rasio {max_to_median_ratio}x, Max Diff {max_diff}, Kontras Tinggi {high_diff_pct}%, Kotak Polos: {flat_blocks}.{flat_box_note} "
             f"{exif_info['notes']}"
         )
     else:
         forensic_note = (
             f"Prediksi AI/ELA: {prediction} (Confidence {confidence_pct}%). "
-            f"Distribusi kompresi relatif konsisten (Mean Diff {mean_diff}, Rasio Blok {block_ratio}x). "
+            f"Distribusi kompresi relatif konsisten (Mean Diff {mean_diff}, Z-Score {peak_z_score}, Rasio {max_to_median_ratio}x, Kotak Polos: {flat_blocks}).{flat_box_note} "
             f"{exif_info['notes']}"
         )
 
@@ -402,7 +474,10 @@ async def analyze_receipt(
         "mean_diff": mean_diff,
         "max_diff": max_diff,
         "high_diff_pct": high_diff_pct,
-        "block_anomaly_ratio": block_ratio,
+        "block_anomaly_ratio": max_to_median_ratio,
+        "max_to_median_ratio": max_to_median_ratio,
+        "peak_z_score": peak_z_score,
+        "flat_blocks": flat_blocks,
         "exif": exif_info,
         "forensic_note": forensic_note,
         "disclaimer": DISCLAIMER,

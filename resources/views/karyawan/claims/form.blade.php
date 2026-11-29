@@ -97,42 +97,48 @@
             @method('PUT')
         @endif
         <input type="hidden" name="submit_action" id="submit_action" value="draft">
+        <input type="hidden" name="employee_signature_data" id="employee_signature_data" value="">
 
         <!-- Identitas Otomatis & Tujuan -->
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="px-5 sm:px-6 py-4 bg-[#F4F6FA]/70 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#155EEF]">Identitas &amp; Tujuan Pengajuan</span>
-                    <h2 class="text-base font-extrabold text-[#151923] m-0">Informasi Pemohon</h2>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#155EEF]">Informasi Pengajuan</div>
+                    <h2 class="text-base font-extrabold text-[#151923] m-0">Identitas Pemohon &amp; Tujuan</h2>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <span class="px-3 py-1.5 rounded-xl bg-[#F4F6FA] border border-slate-200 font-semibold text-[#151923]">
-                        {{ $user->name }} ({{ $user->nik ?? '-' }})
-                    </span>
-                    <span class="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 font-semibold text-[#123566]">
-                        Atasan: {{ $user->supervisor?->name ?? 'Belum Ditugaskan' }}
-                    </span>
-                </div>
+                <span class="text-[11px] font-semibold text-slate-500">Data identitas terisi otomatis dari akun Anda</span>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-                <div class="md:col-span-7">
-                    <label for="title" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Tujuan / Keperluan Pengajuan <span class="text-red-600">*</span>
-                    </label>
+            <div class="p-5 sm:p-6 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-[#F4F6FA] border border-slate-200/80 p-3.5">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Nama Pemohon</div>
+                        <div class="text-sm font-bold text-[#151923] mt-0.5">{{ $user->name }}</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">NIK · Divisi</div>
+                        <div class="text-sm font-bold text-[#151923] mt-0.5">{{ $user->nik ?? '-' }} · {{ $user->division_code }}</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Atasan Pemeriksa</div>
+                        <div class="text-sm font-bold text-[#123566] mt-0.5">{{ $user->supervisor?->name ?? 'Belum Ditugaskan' }}</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <label for="title" class="block text-xs font-bold uppercase tracking-wider text-slate-700 m-0">
+                            Tujuan / Keperluan Pengajuan <span class="text-red-600">*</span>
+                        </label>
+                        <span id="title-char-count" class="text-[11px] font-semibold text-slate-400">0 / 180</span>
+                    </div>
                     <input type="text" name="title" id="title" required maxlength="180"
                            value="{{ old('title', $claim?->title ?? '') }}"
-                           placeholder="Contoh: Kunjungan Klien Jakarta & Lembur Proyek"
-                           class="w-full rounded-xl border border-slate-300 bg-[#F4F6FA]/50 focus:bg-white px-4 py-2.5 text-sm text-[#151923] focus:border-[#155EEF] focus:outline-none focus:ring-3 focus:ring-[#155EEF]/15">
-                </div>
-                <div class="md:col-span-5">
-                    <label for="no_receipt_reason" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Alasan Tanpa Bon (Opsional)
-                    </label>
-                    <input type="text" name="no_receipt_reason" id="no_receipt_reason" maxlength="500"
-                           value="{{ old('no_receipt_reason', $claim?->no_receipt_reason ?? '') }}"
-                           placeholder="Isi jika ada item tanpa struk/bon fisik"
-                           class="w-full rounded-xl border border-slate-300 bg-[#F4F6FA]/50 focus:bg-white px-4 py-2.5 text-sm text-[#151923] focus:border-[#155EEF] focus:outline-none focus:ring-3 focus:ring-[#155EEF]/15">
+                           placeholder="Contoh: Uang Makan Mingguan Periode 24–28 November 2026"
+                           class="w-full h-11 rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-[#151923] placeholder:text-slate-400 focus:border-[#155EEF] focus:outline-none focus:ring-3 focus:ring-[#155EEF]/15 transition-ui">
+                    <p class="text-[11px] text-slate-500 mt-1.5 mb-0">
+                        Tuliskan ringkasan keperluan klaim agar mudah ditinjau oleh Atasan dan Finance.
+                    </p>
                 </div>
             </div>
         </section>
@@ -267,21 +273,30 @@
         </section>
 
         <!-- Sticky Action Bar -->
-        <div class="sticky bottom-0 bg-white/95 border-t border-slate-200 py-4 px-4 sm:px-6 -mx-4 sm:-mx-6 lg:-mx-8 flex flex-wrap items-center justify-between gap-3 z-20">
-            <div class="text-xs text-slate-600">
-                <span id="summary-count-badge" class="font-bold text-[#151923]">0 rincian</span> tersimpan di ringkasan
+        <div class="sticky bottom-3 z-20 bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-200 shadow-sm px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs text-slate-600">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F4F6FA] border border-slate-200 font-bold text-[#151923]">
+                    <i class="bi bi-list-check text-[#155EEF]"></i>
+                    <span id="summary-count-badge">0 rincian</span>
+                </span>
+                <span class="text-slate-500">tersimpan di ringkasan</span>
+                <span class="hidden md:inline text-slate-300">·</span>
+                <span class="hidden md:inline font-extrabold text-[#155EEF]" id="footer-total-display">Rp0</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2.5">
-                <a href="{{ route('karyawan.claims.index') }}" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 no-underline">
-                    Batal
+            <div class="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto">
+                <a href="{{ route('karyawan.claims.index') }}"
+                   class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 no-underline inline-flex items-center justify-center gap-1.5 transition-ui">
+                    <span>Batal</span>
                 </a>
                 <button type="button" id="btn-save-draft" onclick="handleFormSubmit('draft')"
-                        class="btn-hover px-4 py-2.5 rounded-xl border border-[#155EEF] text-[#155EEF] hover:bg-blue-50 text-xs font-bold bg-white cursor-pointer">
-                    Simpan Draft
+                        class="btn-hover px-4 py-2.5 rounded-xl border border-[#155EEF] text-[#155EEF] hover:bg-blue-50 text-xs font-bold bg-white cursor-pointer inline-flex items-center justify-center gap-1.5">
+                    <i class="bi bi-bookmark"></i>
+                    <span>Simpan Draft</span>
                 </button>
                 <button type="button" id="btn-open-review" onclick="openReviewModal()"
-                        class="btn-hover px-5 py-2.5 rounded-xl bg-[#155EEF] hover:bg-[#123566] text-white text-xs font-bold shadow-sm cursor-pointer border-0">
-                    Tinjau &amp; Kirim ke Atasan
+                        class="btn-hover px-5 py-2.5 rounded-xl bg-[#155EEF] hover:bg-[#123566] text-white text-xs font-bold shadow-xs cursor-pointer border-0 inline-flex items-center justify-center gap-1.5">
+                    <i class="bi bi-send-check-fill"></i>
+                    <span>Tinjau &amp; Kirim ke Atasan</span>
                 </button>
             </div>
         </div>
@@ -296,7 +311,28 @@
                 <h5 class="modal-title text-base font-extrabold text-[#151923]">Konfirmasi Pengiriman ke Atasan</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body p-6 space-y-3 text-sm" id="review-modal-body"></div>
+            <div class="modal-body p-6 space-y-4 text-sm">
+                <div id="review-modal-body" class="space-y-3"></div>
+
+                <!-- Tanda Tangan Pemohon (Karyawan) -->
+                <div class="pt-3 border-t border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 m-0">
+                                Tanda Tangan Pemohon (Opsional)
+                            </label>
+                            <span class="text-[11px] text-slate-500">Bubuhkan tanda tangan Anda sebelum mengirim pengajuan ke Atasan</span>
+                        </div>
+                        <button type="button" onclick="clearEmployeeSignature()"
+                                class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 cursor-pointer">
+                            Ulangi Tanda Tangan
+                        </button>
+                    </div>
+                    <div class="rounded-xl border border-slate-300 bg-white overflow-hidden">
+                        <canvas id="emp-sig-canvas" width="520" height="140" class="w-full h-[140px] touch-none cursor-crosshair block bg-white"></canvas>
+                    </div>
+                </div>
+            </div>
             <div class="modal-footer bg-[#F4F6FA] border-t border-slate-200 px-6 py-3.5">
                 <button type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer" data-bs-dismiss="modal">Periksa Lagi</button>
                 <button type="button" id="btn-confirm-submit" onclick="handleFormSubmit('submit')"
@@ -339,6 +375,15 @@
             id: null,
             category: cat,
             expense_date: TODAY,
+            um_entries: [{
+                expense_date: TODAY,
+                um_zone: 'jabodetabek',
+                customer_name: '',
+                destination_city: '',
+                base_amount: '',
+                custom_amount_reason: '',
+                description: ''
+            }],
             description: '',
             um_zone: 'jabodetabek',
             customer_name: '',
@@ -359,11 +404,18 @@
         };
     }
 
+    function computeUmEntryAmount(entry) {
+        if (entry.um_zone === 'jabodetabek') return RATES.um_jabodetabek;
+        if (entry.um_zone === 'luar_kota') return RATES.um_luar_kota;
+        return Math.max(0, Number(entry.base_amount) || 0);
+    }
+
     function computeRowAmount(r) {
         if (r.category === 'um') {
-            if (r.um_zone === 'jabodetabek') return RATES.um_jabodetabek;
-            if (r.um_zone === 'luar_kota') return RATES.um_luar_kota;
-            return Math.max(0, Number(r.base_amount) || 0);
+            if (editingIndex === null && Array.isArray(r.um_entries) && r.um_entries.length > 0) {
+                return r.um_entries.reduce((sum, entry) => sum + computeUmEntryAmount(entry), 0);
+            }
+            return computeUmEntryAmount(r);
         }
         if (r.category === 'transport_pribadi') {
             if (!r.vehicle_type) return 0;
@@ -376,6 +428,24 @@
         }
         return Math.max(0, Number(r.base_amount) || 0);
     }
+
+    window.setClaimTitle = function(text) {
+        const titleInput = document.getElementById('title');
+        if (!titleInput) return;
+        titleInput.value = text;
+        titleInput.dispatchEvent(new Event('input'));
+        titleInput.focus();
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const titleInput = document.getElementById('title');
+        const counter = document.getElementById('title-char-count');
+        if (titleInput && counter) {
+            const syncCount = () => { counter.textContent = `${titleInput.value.length} / 180`; };
+            titleInput.addEventListener('input', syncCount);
+            syncCount();
+        }
+    });
 
     window.selectCategory = function(cat) {
         editingIndex = null;
@@ -405,29 +475,105 @@
         }
         placeholder.classList.add('hidden');
         body.classList.remove('hidden');
+        body.classList.remove('animate-fade-up');
+        void body.offsetWidth;
+        body.classList.add('animate-fade-up');
 
         const meta = CAT_META[activeCategory];
         const r = pendingRow;
 
         let fieldsHtml = '';
         if (activeCategory === 'um') {
+            const entries = (editingIndex === null && Array.isArray(r.um_entries) && r.um_entries.length > 0)
+                ? r.um_entries
+                : [{
+                    expense_date: r.expense_date || TODAY,
+                    um_zone: r.um_zone || 'jabodetabek',
+                    customer_name: r.customer_name || '',
+                    destination_city: r.destination_city || '',
+                    base_amount: r.base_amount || '',
+                    custom_amount_reason: r.custom_amount_reason || '',
+                    description: r.description || ''
+                }];
             fieldsHtml = `
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal *</label>
-                        <input type="date" id="f-expense-date" value="${esc(r.expense_date)}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Wilayah / Jenis UM *</label>
-                        <select id="f-um-zone" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                            <option value="jabodetabek" ${r.um_zone === 'jabodetabek' ? 'selected' : ''}>Jabodetabek</option>
-                            <option value="luar_kota" ${r.um_zone === 'luar_kota' ? 'selected' : ''}>Luar Kota</option>
-                            <option value="other" ${r.um_zone === 'other' ? 'selected' : ''}>Nominal Khusus</option>
-                        </select>
-                    </div>
-                    <div id="um-dynamic-col"></div>
+                <div id="um-blocks-container" class="space-y-3">
+                    ${entries.map((entry, eIdx) => `
+                        <div class="rounded-xl bg-[#F4F6FA]/70 border border-slate-200 p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-[#123566]">Uang Makan #${eIdx + 1}</span>
+                                ${editingIndex === null && entries.length > 1 ? `
+                                    <button type="button" onclick="removeUmBlock(${eIdx})"
+                                            class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold border-0 cursor-pointer">
+                                        Hapus
+                                    </button>
+                                ` : ''}
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal *</label>
+                                    <input type="date" value="${esc(entry.expense_date)}"
+                                           oninput="updateUmBlockField(${eIdx}, 'expense_date', this.value)"
+                                           class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Wilayah / Jenis UM *</label>
+                                    <select onchange="changeUmBlockZone(${eIdx}, this.value)"
+                                            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                        <option value="jabodetabek" ${entry.um_zone === 'jabodetabek' ? 'selected' : ''}>Jabodetabek</option>
+                                        <option value="luar_kota" ${entry.um_zone === 'luar_kota' ? 'selected' : ''}>Luar Kota</option>
+                                        <option value="other" ${entry.um_zone === 'other' ? 'selected' : ''}>Nominal Khusus</option>
+                                    </select>
+                                </div>
+                            </div>
+                            ${entry.um_zone === 'luar_kota' ? `
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Kota Tujuan *</label>
+                                        <input type="text" value="${esc(entry.destination_city)}" placeholder="Contoh: Bandung / Surabaya"
+                                               oninput="updateUmBlockField(${eIdx}, 'destination_city', this.value)"
+                                               class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Customer *</label>
+                                        <input type="text" value="${esc(entry.customer_name)}" placeholder="Contoh: PT Maju Bersama"
+                                               oninput="updateUmBlockField(${eIdx}, 'customer_name', this.value)"
+                                               class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                </div>
+                            ` : (entry.um_zone === 'other' ? `
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Khusus (Rp) *</label>
+                                        <input type="number" min="1" step="100" value="${esc(entry.base_amount)}" placeholder="Nominal UM"
+                                               oninput="updateUmBlockField(${eIdx}, 'base_amount', this.value, true)"
+                                               class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Alasan Nominal Khusus *</label>
+                                        <input type="text" value="${esc(entry.custom_amount_reason)}" placeholder="Jelaskan alasan"
+                                               oninput="updateUmBlockField(${eIdx}, 'custom_amount_reason', this.value)"
+                                               class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-700 mb-1">Kota / Customer (Opsional)</label>
+                                        <input type="text" value="${esc(entry.destination_city)}" placeholder="Kota tujuan"
+                                               oninput="updateUmBlockField(${eIdx}, 'destination_city', this.value)"
+                                               class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                                    </div>
+                                </div>
+                            ` : '')}
+                        </div>
+                    `).join('')}
                 </div>
-                <div id="um-extra-col" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                ${editingIndex === null ? `
+                    <div class="pt-1">
+                        <button type="button" onclick="addUmBlock()"
+                                class="w-full py-2.5 px-4 rounded-xl border-2 border-dashed border-[#155EEF] bg-blue-50/40 hover:bg-blue-50 text-[#155EEF] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-ui">
+                            <i class="bi bi-plus-circle-fill text-sm"></i>
+                            <span>Tambah Uang Makan</span>
+                        </button>
+                    </div>
+                ` : ''}
             `;
         } else if (activeCategory === 'transport_pribadi') {
             fieldsHtml = `
@@ -580,8 +726,9 @@
 
         if (pendingRow.um_zone === 'jabodetabek') {
             dyn.innerHTML = `
-                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Customer *</label>
-                <input type="text" id="f-customer-name" value="${esc(pendingRow.customer_name)}" placeholder="Contoh: PT Maju Bersama" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                <div class="rounded-xl bg-blue-50/70 border border-blue-200 px-3.5 py-2.5 text-xs text-[#123566] mt-5 sm:mt-5">
+                    <strong>UM Jabodetabek:</strong> Tidak perlu mengisi nama customer.
+                </div>
             `;
             ext.innerHTML = '';
         } else if (pendingRow.um_zone === 'luar_kota') {
@@ -589,7 +736,12 @@
                 <label class="block text-xs font-bold text-slate-700 mb-1">Kota Tujuan *</label>
                 <input type="text" id="f-destination-city" value="${esc(pendingRow.destination_city)}" placeholder="Contoh: Bandung / Surabaya" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
             `;
-            ext.innerHTML = '';
+            ext.innerHTML = `
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Customer (Khusus UM Luar Kota) *</label>
+                    <input type="text" id="f-customer-name" value="${esc(pendingRow.customer_name)}" placeholder="Contoh: PT Maju Bersama" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+            `;
         } else {
             dyn.innerHTML = `
                 <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Khusus (Rp) *</label>
@@ -803,7 +955,6 @@
             updatePendingTotal();
         });
 
-        if (activeCategory === 'um') renderUmDynamic();
         if (activeCategory === 'transport_pribadi') renderVehicleSchema();
 
         $('#f-bon-files')?.addEventListener('change', e => {
@@ -817,18 +968,115 @@
         $('#btn-commit-row')?.addEventListener('click', commitPendingRow);
     }
 
+    window.addUmBlock = function() {
+        if (!pendingRow) return;
+        if (!Array.isArray(pendingRow.um_entries) || pendingRow.um_entries.length === 0) {
+            pendingRow.um_entries = [{
+                expense_date: pendingRow.expense_date || TODAY,
+                um_zone: pendingRow.um_zone || 'jabodetabek',
+                customer_name: '',
+                destination_city: '',
+                base_amount: '',
+                custom_amount_reason: '',
+                description: ''
+            }];
+        }
+        const last = pendingRow.um_entries[pendingRow.um_entries.length - 1];
+        const nextDt = new Date((last?.expense_date || TODAY) + 'T00:00:00');
+        nextDt.setDate(nextDt.getDate() + 1);
+        pendingRow.um_entries.push({
+            expense_date: nextDt.toISOString().slice(0, 10),
+            um_zone: last?.um_zone || 'jabodetabek',
+            customer_name: '',
+            destination_city: '',
+            base_amount: '',
+            custom_amount_reason: '',
+            description: ''
+        });
+        renderCategoryEditor();
+    };
+
+    window.removeUmBlock = function(idx) {
+        if (!pendingRow || !Array.isArray(pendingRow.um_entries) || pendingRow.um_entries.length <= 1) return;
+        pendingRow.um_entries.splice(idx, 1);
+        renderCategoryEditor();
+    };
+
+    window.updateUmBlockField = function(idx, field, val, refreshTotal = false) {
+        if (!pendingRow) return;
+        if (editingIndex !== null) {
+            pendingRow[field] = val;
+        } else {
+            if (!Array.isArray(pendingRow.um_entries) || !pendingRow.um_entries[idx]) return;
+            pendingRow.um_entries[idx][field] = val;
+        }
+        if (refreshTotal) updatePendingTotal();
+    };
+
+    window.changeUmBlockZone = function(idx, zone) {
+        if (!pendingRow) return;
+        if (editingIndex !== null) {
+            pendingRow.um_zone = zone;
+        } else {
+            if (!Array.isArray(pendingRow.um_entries) || !pendingRow.um_entries[idx]) return;
+            pendingRow.um_entries[idx].um_zone = zone;
+        }
+        renderCategoryEditor();
+    };
+
     function commitPendingRow() {
         const r = pendingRow;
         if (!r) return;
 
-        if (!r.expense_date) { alert('Tanggal wajib diisi.'); return; }
         if (r.category === 'um') {
-            if (r.um_zone === 'jabodetabek' && !r.customer_name.trim()) { alert('Nama customer wajib diisi.'); return; }
-            if (r.um_zone === 'luar_kota' && !r.destination_city.trim()) { alert('Kota tujuan wajib diisi.'); return; }
-            if (r.um_zone === 'other' && ((Number(r.base_amount) || 0) <= 0 || !r.custom_amount_reason.trim())) {
-                alert('Nominal khusus dan alasan wajib diisi.'); return;
+            const entries = (editingIndex === null && Array.isArray(r.um_entries) && r.um_entries.length > 0)
+                ? r.um_entries
+                : [r];
+
+            for (let i = 0; i < entries.length; i++) {
+                const e = entries[i];
+                const num = i + 1;
+                if (!e.expense_date) { alert(`Uang Makan #${num}: Tanggal wajib diisi.`); return; }
+                if (e.um_zone === 'luar_kota') {
+                    if (!(e.destination_city || '').trim()) { alert(`Uang Makan #${num}: Kota tujuan wajib diisi untuk UM Luar Kota.`); return; }
+                    if (!(e.customer_name || '').trim()) { alert(`Uang Makan #${num}: Nama customer wajib diisi untuk UM Luar Kota.`); return; }
+                }
+                if (e.um_zone === 'other' && ((Number(e.base_amount) || 0) <= 0 || !(e.custom_amount_reason || '').trim())) {
+                    alert(`Uang Makan #${num}: Nominal khusus dan alasan wajib diisi.`); return;
+                }
             }
+
+            if (editingIndex !== null) {
+                const e = entries[0];
+                const updated = { ...r, ...e, computed_amount: computeUmEntryAmount(e) };
+                committedItems[editingIndex] = updated;
+            } else {
+                entries.forEach((e, idx) => {
+                    const itemRow = {
+                        ...blankRow('um'),
+                        expense_date: e.expense_date,
+                        um_zone: e.um_zone,
+                        customer_name: e.um_zone === 'luar_kota' ? e.customer_name : '',
+                        destination_city: e.destination_city || '',
+                        base_amount: e.um_zone === 'other' ? e.base_amount : '',
+                        custom_amount_reason: e.um_zone === 'other' ? e.custom_amount_reason : '',
+                        description: r.description || '',
+                        bon_files: idx === 0 ? (r.bon_files || []) : [],
+                        bon_previews: idx === 0 ? (r.bon_previews || []) : [],
+                    };
+                    itemRow.computed_amount = computeUmEntryAmount(itemRow);
+                    committedItems.push(itemRow);
+                });
+            }
+
+            editingIndex = null;
+            pendingRow = blankRow(activeCategory);
+            renderCategoryEditor();
+            renderSummary();
+            return;
         }
+
+        if (!r.expense_date) { alert('Tanggal wajib diisi.'); return; }
         if (r.category === 'transport_pribadi') {
             if (!r.vehicle_type) { alert('Pilih kendaraan Motor atau Mobil terlebih dahulu.'); return; }
             if (!r.origin.trim() || !r.destination.trim() || (Number(r.distance_km) || 0) <= 0) {
@@ -874,6 +1122,7 @@
             groupsEl.innerHTML = '';
             store.innerHTML = '';
             totalEl.textContent = 'Rp0';
+            if ($('#footer-total-display')) $('#footer-total-display').textContent = 'Rp0';
             return;
         }
 
@@ -906,7 +1155,17 @@
             `;
         }).join('');
 
+        groupsEl.innerHTML += `
+            <div class="pt-2 flex justify-center">
+                <button type="button" onclick="document.getElementById('category-editor-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+                        class="px-4 py-2 rounded-xl border border-dashed border-[#155EEF] text-[#155EEF] hover:bg-blue-50 text-xs font-bold bg-transparent cursor-pointer transition-ui">
+                    + Tambah Rincian / Tanggal Lainnya
+                </button>
+            </div>
+        `;
+
         totalEl.textContent = money(grandTotal);
+        if ($('#footer-total-display')) $('#footer-total-display').textContent = money(grandTotal);
 
         // Rebuild hidden inputs + file inputs for Laravel submission
         store.innerHTML = '';
@@ -970,7 +1229,69 @@
         renderSummary();
     };
 
+    // Employee signature canvas pad inside #reviewSubmitModal
+    let empSigHasStroke = false;
+    let empSigDrawing = false;
+
+    function initEmployeeSignaturePad() {
+        const canvas = document.getElementById('emp-sig-canvas');
+        if (!canvas || canvas.dataset.bound === '1') return;
+        canvas.dataset.bound = '1';
+        const ctx = canvas.getContext('2d');
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#123566';
+
+        const getPos = (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        };
+
+        const startDraw = (e) => {
+            empSigDrawing = true;
+            const p = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            empSigHasStroke = true;
+        };
+
+        const moveDraw = (e) => {
+            if (!empSigDrawing) return;
+            if (e.cancelable) e.preventDefault();
+            const p = getPos(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+        };
+
+        const endDraw = () => {
+            empSigDrawing = false;
+        };
+
+        canvas.addEventListener('pointerdown', startDraw);
+        canvas.addEventListener('pointermove', moveDraw);
+        window.addEventListener('pointerup', endDraw);
+    }
+
+    window.clearEmployeeSignature = function() {
+        const canvas = document.getElementById('emp-sig-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        empSigHasStroke = false;
+        const hidden = document.getElementById('employee_signature_data');
+        if (hidden) hidden.value = '';
+    };
+
     window.openReviewModal = function() {
+        initEmployeeSignaturePad();
         const title = $('#title').value.trim();
         if (!title) { alert('Tujuan / keperluan pengajuan wajib diisi.'); $('#title').focus(); return; }
         if (committedItems.length === 0) { alert('Tambahkan minimal 1 rincian ke ringkasan terlebih dahulu.'); return; }
@@ -1005,6 +1326,14 @@
         const title = $('#title').value.trim();
         if (!title) { alert('Tujuan / keperluan pengajuan wajib diisi.'); $('#title').focus(); return; }
         if (committedItems.length === 0) { alert('Tambahkan minimal 1 rincian ke ringkasan terlebih dahulu.'); return; }
+
+        if (action === 'submit' && empSigHasStroke) {
+            const canvas = document.getElementById('emp-sig-canvas');
+            const hiddenSig = document.getElementById('employee_signature_data');
+            if (canvas && hiddenSig) {
+                hiddenSig.value = canvas.toDataURL('image/png');
+            }
+        }
 
         isSubmitting = true;
         $('#submit_action').value = action;

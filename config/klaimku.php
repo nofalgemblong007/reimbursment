@@ -18,7 +18,7 @@ return [
     'ela' => [
         'service_url' => rtrim((string) env('ELA_SERVICE_URL', 'http://127.0.0.1:8001'), '/'),
         'timeout' => (int) env('ELA_SERVICE_TIMEOUT', 10),
-        'quality' => (int) env('KLAIMKU_ELA_QUALITY', 90),
+        'quality' => (int) env('KLAIMKU_ELA_QUALITY', 85),
         'scale' => (int) env('KLAIMKU_ELA_SCALE', 18),
         'max_dimension' => (int) env('KLAIMKU_ELA_MAX_DIMENSION', 1600),
     ],

@@ -92,6 +92,7 @@ class KlaimkuSystemTest extends TestCase
         $response = $this->actingAs($andi)->post('/karyawan/pengajuan', [
             'title' => 'Pengajuan Uji 2 Bon & 5 Kategori',
             'submit_action' => 'submit',
+            'employee_signature_data' => 'data:image/png;base64,' . base64_encode(file_get_contents(public_path('images/demo/ttd-budi.png'))),
             'items' => [
                 [
                     'category' => 'um',
@@ -384,5 +385,94 @@ class KlaimkuSystemTest extends TestCase
             'ok' => true,
             'distance_km' => 24.5,
         ]);
+    }
+
+    public function test_pengelola_division_code_rules_and_soft_delete_user(): void
+    {
+        $pengelola = User::where('username', 'pengelola.demo')->firstOrFail();
+
+        // 1. Atasan requires division_code
+        $this->actingAs($pengelola)->post(route('pengelola.users.store'), [
+            'username' => 'atasan.new',
+            'name' => 'Atasan Baru',
+            'role' => 'atasan',
+            'division_code' => '',
+            'password' => 'Password@123',
+            'password_confirmation' => 'Password@123',
+            'is_active' => 1,
+        ])->assertSessionHasErrors('division_code');
+
+        // Create Atasan with division_code MKT-SBY
+        $this->actingAs($pengelola)->post(route('pengelola.users.store'), [
+            'username' => 'atasan.mkt',
+            'name' => 'Atasan Marketing',
+            'role' => 'atasan',
+            'division_code' => 'MKT-SBY',
+            'division_name' => 'Marketing Surabaya',
+            'password' => 'Password@123',
+            'password_confirmation' => 'Password@123',
+            'is_active' => 1,
+        ])->assertRedirect(route('pengelola.users.index'));
+
+        $atasanMkt = User::where('username', 'atasan.mkt')->firstOrFail();
+        $this->assertSame('MKT-SBY', $atasanMkt->division_code);
+
+        // 2. Karyawan created WITHOUT division_code automatically inherits from Atasan
+        $this->actingAs($pengelola)->post(route('pengelola.users.store'), [
+            'username' => 'karyawan.mkt',
+            'nik' => 'PKK999',
+            'name' => 'Karyawan Resign Test',
+            'role' => 'karyawan',
+            'supervisor_id' => $atasanMkt->id,
+            'password' => 'Password@123',
+            'password_confirmation' => 'Password@123',
+            'is_active' => 1,
+        ])->assertRedirect(route('pengelola.users.index'));
+
+        $karyawanMkt = User::where('username', 'karyawan.mkt')->firstOrFail();
+        $this->assertSame('MKT-SBY', $karyawanMkt->division_code);
+        $this->assertSame('Marketing Surabaya', $karyawanMkt->division_name);
+
+        // 3. Cannot delete Atasan who still has subordinates
+        $this->actingAs($pengelola)->delete(route('pengelola.users.destroy', $atasanMkt))
+            ->assertSessionHasErrors('user');
+
+        // 4. Create a claim for karyawanMkt, then soft-delete karyawanMkt (resign)
+        $claim = Claim::create([
+            'claim_number' => 'KLM-TEST-999',
+            'user_id' => $karyawanMkt->id,
+            'supervisor_id' => $atasanMkt->id,
+            'employee_name_snapshot' => $karyawanMkt->name,
+            'employee_nik_snapshot' => $karyawanMkt->nik,
+            'division_code' => $karyawanMkt->division_code,
+            'division_name' => $karyawanMkt->division_name,
+            'title' => 'Klaim Sebelum Resign',
+            'total_amount' => 50000,
+            'status' => 'approved_atasan',
+            'approved_by' => $atasanMkt->id,
+            'approver_name_snapshot' => $atasanMkt->name,
+            'approved_at' => now(),
+        ]);
+
+        $this->actingAs($pengelola)->delete(route('pengelola.users.destroy', $karyawanMkt))
+            ->assertRedirect();
+        $this->assertSoftDeleted('users', ['id' => $karyawanMkt->id]);
+
+        // 5. Soft-deleted user cannot login (logout Pengelola first)
+        $this->post('/logout');
+        $this->assertGuest();
+
+        $this->post('/login', [
+            'portal' => 'karyawan',
+            'identity' => 'PKK999',
+            'password' => 'Password@123',
+        ])->assertSessionHasErrors('identity');
+        $this->assertGuest();
+
+        // 6. Existing claim & Finance detail page still loads cleanly without error
+        $finance = User::where('username', 'finance.demo')->firstOrFail();
+        $this->actingAs($finance)->get(route('finance.claims.show', $claim))
+            ->assertOk()
+            ->assertSee('Karyawan Resign Test');
     }
 }
