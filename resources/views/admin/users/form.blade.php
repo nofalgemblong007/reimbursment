@@ -2,12 +2,12 @@
 
 @section('title', $targetUser ? 'Edit Akun ' . $targetUser->username : 'Tambah Akun Pengguna')
 @section('heading', $targetUser ? 'Edit Akun: ' . $targetUser->name : 'Tambah Akun Pengguna Baru')
-@section('subheading', 'Atur username unik, NIK karyawan, role, kode divisi, dan hubungan karyawan dengan atasan')
+@section('subheading', 'Atur username unik, NIK karyawan, role, kode divisi (khusus Atasan Pemeriksa), dan hubungan karyawan')
 
 @section('content')
-<div class="max-w-3xl">
-    <form action="{{ $targetUser ? route('pengelola.users.update', $targetUser) : route('pengelola.users.store') }}"
-          method="POST" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs space-y-5">
+<div class="max-w-3xl animate-slide-in">
+    <form action="{{ $targetUser ? route('admin.users.update', $targetUser) : route('admin.users.store') }}"
+          method="POST" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
         @csrf
         @if($targetUser)
             @method('PUT')
@@ -18,44 +18,44 @@
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Username Unik *</label>
                 <input type="text" name="username" value="{{ old('username', $targetUser?->username) }}" required
                        placeholder="Masukkan username unik"
-                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
             </div>
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">NIK Karyawan (Wajib untuk Karyawan)</label>
                 <input type="text" name="nik" value="{{ old('nik', $targetUser?->nik) }}"
                        placeholder="Masukkan NIK karyawan"
-                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
             </div>
             <div class="sm:col-span-2">
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Nama Lengkap *</label>
                 <input type="text" name="name" value="{{ old('name', $targetUser?->name) }}" required
                        placeholder="Masukkan nama lengkap pengguna"
-                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
             </div>
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Email</label>
                 <input type="email" name="email" value="{{ old('email', $targetUser?->email) }}"
                        placeholder="Masukkan alamat email"
-                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
             </div>
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">No. Telepon</label>
                 <input type="text" name="phone" value="{{ old('phone', $targetUser?->phone) }}"
                        placeholder="Masukkan nomor telepon"
-                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                       class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
             </div>
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Role Portal *</label>
                 <select name="role" id="role-select" onchange="toggleRoleDependentFields()" required
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
-                    @foreach(['karyawan' => 'Karyawan', 'atasan' => 'Atasan Pemeriksa', 'finance' => 'Finance', 'admin' => 'Admin', 'pengelola' => 'Pengelola Akun'] as $rKey => $rLabel)
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
+                    @foreach(['karyawan' => 'Karyawan', 'atasan' => 'Atasan Pemeriksa', 'finance' => 'Finance', 'admin' => 'Admin'] as $rKey => $rLabel)
                         <option value="{{ $rKey }}" {{ old('role', $targetUser?->role ?? 'karyawan') === $rKey ? 'selected' : '' }}>{{ $rLabel }}</option>
                     @endforeach
                 </select>
             </div>
             <div id="supervisor-field-wrap">
                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Atasan Pemeriksa (Untuk Karyawan) *</label>
-                <select name="supervisor_id" id="supervisor-select" onchange="updateInheritedDivision()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                <select name="supervisor_id" id="supervisor-select" onchange="updateInheritedDivision()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
                     <option value="">-- Pilih Atasan Aktif --</option>
                     @foreach($supervisors as $sup)
                         <option value="{{ $sup->id }}" data-division-code="{{ $sup->division_code }}" data-division-name="{{ $sup->division_name }}"
@@ -70,17 +70,17 @@
             </div>
             <div id="division-fields-wrap" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Kode Divisi (Atasan Pemeriksa) *</label>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Kode Divisi (Khusus Atasan Pemeriksa) *</label>
                     <input type="text" name="division_code" id="division_code_input" value="{{ old('division_code', $targetUser?->division_code ?? 'SALES-JKT') }}"
                            placeholder="Contoh: SALES-JKT, OPS-BDG"
-                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase">
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase text-[#151923]">
                     <p class="text-[11px] text-slate-500 mt-1 mb-0">Hanya diisi untuk role Atasan Pemeriksa sebagai kode divisi tim yang dinaungi.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Nama Divisi (Opsional)</label>
                     <input type="text" name="division_name" id="division_name_input" value="{{ old('division_name', $targetUser?->division_name ?? 'Sales & Operasional Jakarta') }}"
                            placeholder="Contoh: Sales & Operasional Jakarta"
-                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
                 </div>
             </div>
         </div>
@@ -90,30 +90,30 @@
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Password Awal *</label>
                     <input type="password" name="password" required minlength="8" placeholder="Minimal 8 karakter"
-                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Konfirmasi Password Awal *</label>
                     <input type="password" name="password_confirmation" required minlength="8" placeholder="Ulangi password"
-                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-[#151923]">
                 </div>
             </div>
         @endif
 
         <div class="pt-2">
-            <label class="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-800 cursor-pointer">
+            <label class="inline-flex items-center gap-2.5 text-sm font-semibold text-[#151923] cursor-pointer">
                 <input type="hidden" name="is_active" value="0">
                 <input type="checkbox" name="is_active" value="1" {{ old('is_active', $targetUser ? $targetUser->is_active : true) ? 'checked' : '' }}
-                       class="w-4 h-4 rounded border-slate-300 text-blue-600">
+                       class="w-4 h-4 rounded border-slate-300 text-[#155EEF]">
                 <span>Akun berstatus Aktif (dapat login ke portal)</span>
             </label>
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-            <a href="{{ route('pengelola.users.index') }}" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700">
+            <a href="{{ route('admin.users.index') }}" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 no-underline">
                 Batal
             </a>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold cursor-pointer">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#155EEF] hover:bg-[#123566] text-white text-xs sm:text-sm font-bold border-0 cursor-pointer">
                 Simpan Akun Pengguna
             </button>
         </div>

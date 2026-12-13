@@ -7,6 +7,7 @@ use App\Jobs\GenerateApprovalPdfJob;
 use App\Models\AppNotification;
 use App\Models\Claim;
 use App\Models\ClaimHistory;
+use App\Models\UserAuditLog;
 use App\Services\ApprovalPdfService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -316,6 +317,19 @@ class ReviewController extends Controller
                 GenerateApprovalPdfJob::dispatchAfterResponse($updatedClaim->id);
             }
         }
+
+        UserAuditLog::record(
+            'approval',
+            match ($decision) {
+                'approve' => 'ACC Pengajuan Klaim (Atasan)',
+                'revise' => 'Minta Revisi Klaim (Atasan)',
+                default => 'Tolak Pengajuan Klaim (Atasan)',
+            },
+            $updatedClaim->claim_number,
+            'Karyawan: ' . ($updatedClaim->employee_name_snapshot ?: '-') . ($note ? ' · Catatan: ' . $note : ''),
+            $user,
+            $updatedClaim->user_id
+        );
 
         $msg = match ($decision) {
             'approve' => 'Pengajuan ' . $updatedClaim->claim_number . ' telah disetujui (ACC) oleh ' . $user->name . '. Dokumen PDF sedang disiapkan.',

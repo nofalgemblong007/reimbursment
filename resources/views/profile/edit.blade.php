@@ -8,7 +8,7 @@
 <div class="max-w-3xl space-y-6">
     <!-- Locked Account Identity Box -->
     <div class="bg-blue-50/70 rounded-2xl border border-blue-200 p-5 text-xs sm:text-sm text-blue-950">
-        <div class="font-extrabold text-blue-900 mb-1">Identitas Organisasi (Diatur oleh Pengelola Akun)</div>
+        <div class="font-extrabold text-blue-900 mb-1">Identitas Organisasi (Diatur oleh Admin)</div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-2">
             <div class="bg-white rounded-xl p-3 border border-blue-100">
                 <div class="text-[11px] text-slate-500">Username</div>

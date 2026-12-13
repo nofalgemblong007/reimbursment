@@ -8,6 +8,7 @@ use App\Models\AppNotification;
 use App\Models\Claim;
 use App\Models\ClaimAttachment;
 use App\Models\ClaimHistory;
+use App\Models\UserAuditLog;
 use App\Services\ElaAnalysisService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -262,6 +263,19 @@ class FinanceController extends Controller
             }
         }
 
+        UserAuditLog::record(
+            'finance_ela',
+            match ($decision) {
+                'verify' => 'Verifikasi Pengajuan Klaim (Finance)',
+                'revise' => 'Minta Revisi Klaim (Finance)',
+                default => 'Tolak Pengajuan Klaim (Finance)',
+            },
+            $updatedClaim->claim_number,
+            'Karyawan: ' . ($updatedClaim->employee_name_snapshot ?: '-') . ($note ? ' · Catatan: ' . $note : ''),
+            $user,
+            $updatedClaim->user_id
+        );
+
         $msg = match ($decision) {
             'verify' => 'Pengajuan ' . $updatedClaim->claim_number . ' berhasil diverifikasi Finance. Dokumen PDF diperbarui.',
             'revise' => 'Pengajuan ' . $updatedClaim->claim_number . ' dikembalikan kepada Karyawan untuk revisi/klarifikasi.',
@@ -306,6 +320,14 @@ class FinanceController extends Controller
                 isset($validated['scale']) ? (int) $validated['scale'] : null,
                 $validated['mode'] ?? 'rgb',
                 $file->getClientOriginalName()
+            );
+
+            UserAuditLog::record(
+                'finance_ela',
+                'Analisis ELA Upload Manual',
+                $file->getClientOriginalName(),
+                'Hasil: ' . ($result['prediction'] ?? '-') . ' (Skor: ' . ($result['tamper_score'] ?? 0) . '%)',
+                $request->user()
             );
 
             return response()->json([
@@ -356,6 +378,15 @@ class FinanceController extends Controller
 
         try {
             $result = $this->elaService->analyze($attachment, $quality, $scale, $mode);
+
+            UserAuditLog::record(
+                'finance_ela',
+                'Analisis ELA Lampiran Klaim',
+                $claim->claim_number,
+                'File: ' . $attachment->original_name . ' · Hasil: ' . ($result['prediction'] ?? '-') . ' (Skor: ' . ($result['tamper_score'] ?? 0) . '%)',
+                $request->user(),
+                $claim->user_id
+            );
 
             return response()->json([
                 'ok' => true,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\UserAuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,7 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'portal' => ['nullable', 'in:karyawan,atasan,finance,admin,pengelola'],
+            'portal' => ['nullable', 'in:karyawan,atasan,finance,admin'],
             'identity' => ['required', 'string', 'max:80'],
             'password' => ['required', 'string'],
         ], [
@@ -60,7 +61,7 @@ class AuthController extends Controller
                     ->where('role', 'karyawan')
                     ->first();
             }
-        } elseif (in_array($portal, ['atasan', 'finance', 'admin', 'pengelola'], true)) {
+        } elseif (in_array($portal, ['atasan', 'finance', 'admin'], true)) {
             $user = $query->where('username', strtolower($identity))->first();
         } else {
             $user = $query->where('username', strtolower($identity))
@@ -79,7 +80,7 @@ class AuthController extends Controller
             RateLimiter::hit($throttleKey, 60);
             return back()
                 ->withInput($request->only('identity', 'portal'))
-                ->withErrors(['identity' => 'Akun Anda sedang dinonaktifkan. Silakan hubungi Pengelola Akun.']);
+                ->withErrors(['identity' => 'Akun Anda sedang dinonaktifkan. Silakan hubungi Admin.']);
         }
 
         if ($portal && $user->role !== $portal) {
@@ -92,12 +93,35 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
+        UserAuditLog::record(
+            'auth',
+            'Login Portal',
+            $user->username,
+            "Login berhasil ke portal {$user->roleLabel()} ({$user->division_code}).",
+            $user,
+            $user->id,
+            $request->ip()
+        );
+
         return redirect()->to($user->dashboardRoute())
             ->with('status', 'Selamat datang, ' . $user->name . ' (' . $user->roleLabel() . ' · ' . $user->division_code . ').');
     }
 
     public function logout(Request $request): RedirectResponse
     {
+        $user = $request->user();
+        if ($user) {
+            UserAuditLog::record(
+                'auth',
+                'Logout Portal',
+                $user->username,
+                "Keluar dari portal {$user->roleLabel()}.",
+                $user,
+                $user->id,
+                $request->ip()
+            );
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

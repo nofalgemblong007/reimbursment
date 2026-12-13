@@ -9,6 +9,7 @@ use App\Models\ClaimAttachment;
 use App\Models\ClaimHistory;
 use App\Models\ClaimItem;
 use App\Models\ClaimItemExtra;
+use App\Models\UserAuditLog;
 use App\Services\ClaimCalculatorService;
 use App\Services\MasterDataService;
 use Illuminate\Http\JsonResponse;
@@ -199,7 +200,17 @@ class ClaimController extends Controller
             return back()->withErrors(['claim' => 'Hanya pengajuan berstatus Draft yang dapat dihapus.']);
         }
 
+        $claimNumber = $claim->claim_number;
         $claim->delete();
+
+        UserAuditLog::record(
+            'claim',
+            'Hapus Draft Klaim',
+            $claimNumber,
+            'Karyawan menghapus draft pengajuan.',
+            $request->user(),
+            $request->user()->id
+        );
 
         return redirect()->route('karyawan.claims.index')
             ->with('status', 'Draft pengajuan berhasil dihapus.');
@@ -286,7 +297,7 @@ class ClaimController extends Controller
 
         if ($isSubmit && !$user->supervisor_id) {
             throw ValidationException::withMessages([
-                'supervisor' => 'Akun Anda belum terhubung dengan Atasan pemeriksa. Hubungi Pengelola Akun.',
+                'supervisor' => 'Akun Anda belum terhubung dengan Atasan pemeriksa. Hubungi Admin.',
             ]);
         }
 
@@ -528,6 +539,15 @@ class ClaimController extends Controller
 
             return $claim;
         });
+
+        UserAuditLog::record(
+            'claim',
+            $isSubmit ? ($existing ? 'Kirim Ulang Pengajuan Klaim' : 'Kirim Pengajuan Klaim') : 'Simpan Draft Klaim',
+            $claim->claim_number,
+            $claim->title . ' · Total: Rp' . number_format((float) $claim->total_amount, 0, ',', '.'),
+            $user,
+            $user->id
+        );
 
         $msg = $isSubmit
             ? 'Pengajuan ' . $claim->claim_number . ' berhasil dikirim ke Atasan untuk diperiksa.'

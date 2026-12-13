@@ -96,7 +96,8 @@ class ApprovalDocumentController extends Controller
         $user = $request->user();
         $allowed = ($user->role === 'karyawan' && $claim->user_id === $user->id)
             || ($user->role === 'atasan' && $claim->supervisor_id === $user->id)
-            || ($user->role === 'finance' && $claim->status !== 'draft');
+            || ($user->role === 'finance' && $claim->status !== 'draft')
+            || ($user->role === 'admin' && $claim->status !== 'draft');
 
         abort_unless($allowed, 403, 'Anda tidak berwenang mengakses dokumen atau lampiran ini.');
     }

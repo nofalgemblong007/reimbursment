@@ -22,7 +22,7 @@ class EnsureRole
             $request->session()->invalidate();
             $request->session()->regenerateToken();
             return redirect()->route('login')->withErrors([
-                'identity' => 'Akun Anda telah dinonaktifkan oleh Pengelola.',
+                'identity' => 'Akun Anda telah dinonaktifkan oleh Admin.',
             ]);
         }
 

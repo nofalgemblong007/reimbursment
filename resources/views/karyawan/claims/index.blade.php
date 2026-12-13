@@ -94,6 +94,18 @@
                                             {{ $claim->status === 'revision_requested' ? 'Perbaiki' : 'Edit' }}
                                         </a>
                                     @endif
+                                    @if($claim->status === 'draft')
+                                        <form action="{{ route('karyawan.claims.destroy', $claim) }}" method="POST"
+                                              onsubmit="return confirm('Hapus draft pengajuan {{ $claim->claim_number }}?')"
+                                              class="inline-block m-0">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    class="inline-block px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold cursor-pointer">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    @endif
                                     @if($claim->isPdfReady())
                                         <a href="{{ route('documents.download', $claim) }}"
                                            class="inline-block px-3 py-1.5 rounded-lg bg-[#155EEF] hover:bg-[#123566] text-xs font-bold text-white no-underline">

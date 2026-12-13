@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Reimbursement')
-@section('heading', 'Laporan Reimbursement')
-@section('subheading', 'Rekapitulasi pengajuan karyawan berdasarkan periode, divisi, dan status')
+@section('title', 'Pantau Pengajuan Reimbursement')
+@section('heading', 'Pantau Pengajuan Lintas Divisi')
+@section('subheading', 'Monitoring dan penyesuaian pengajuan reimbursement seluruh divisi')
 
 @section('content')
 <div class="space-y-5 animate-slide-in">
@@ -45,6 +45,7 @@
                         <th class="px-5 py-3">Atasan</th>
                         <th class="px-5 py-3">Total</th>
                         <th class="px-5 py-3">Status</th>
+                        <th class="px-5 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -59,9 +60,15 @@
                             <td class="px-5 py-3.5 text-xs text-slate-600">{{ $claim->supervisor?->name ?? '-' }}</td>
                             <td class="px-5 py-3.5 font-bold text-[#151923]">Rp{{ number_format((float) $claim->total_amount, 0, ',', '.') }}</td>
                             <td class="px-5 py-3.5">@include('partials.status-badge', ['status' => $claim->status])</td>
+                            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                <a href="{{ route('admin.claims.show', $claim) }}"
+                                   class="inline-block px-3 py-1.5 rounded-lg bg-[#155EEF]/10 hover:bg-[#155EEF] text-[#155EEF] hover:text-white text-xs font-bold no-underline transition-ui">
+                                    Pantau / Edit
+                                </a>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-5 py-8 text-center text-xs text-slate-500">Tidak ada data laporan.</td></tr>
+                        <tr><td colspan="7" class="px-5 py-8 text-center text-xs text-slate-500">Tidak ada data laporan.</td></tr>
                     @endforelse
                 </tbody>
             </table>

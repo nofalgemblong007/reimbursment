@@ -20,7 +20,7 @@
 
         <form id="ela-upload-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" enctype="multipart/form-data">
             @csrf
-            <div class="sm:col-span-5">
+            <div class="sm:col-span-4">
                 <label for="receipt_image" class="block text-xs font-bold text-slate-700 mb-1.5">Pilih File Foto Bon (JPEG / PNG / WebP, maks 15 MB)</label>
                 <input type="file" name="receipt_image" id="receipt_image" accept="image/jpeg,image/png,image/webp" required
                        class="w-full rounded-xl border border-slate-300 bg-[#F4F6FA]/50 px-3.5 py-2 text-sm text-[#151923]">
@@ -44,8 +44,8 @@
                     <option value="40">40x</option>
                 </select>
             </div>
-            <div class="sm:col-span-3 flex gap-2">
-                <select id="upload_mode" class="h-11 rounded-xl border border-slate-300 px-3 text-xs font-semibold flex-1">
+            <div class="sm:col-span-4 flex gap-2">
+                <select id="upload_mode" class="h-11 rounded-xl border border-slate-300 px-3 text-xs font-semibold flex-1 min-w-0">
                     <option value="rgb">RGB Standar</option>
                     <option value="heatmap">Heatmap</option>
                 </select>
@@ -53,6 +53,11 @@
                         class="h-11 px-4 rounded-xl bg-[#155EEF] hover:bg-[#123566] text-white text-xs font-bold border-0 cursor-pointer transition-ui inline-flex items-center gap-1.5 shrink-0">
                     <i class="bi bi-search"></i>
                     <span>Scan ELA</span>
+                </button>
+                <button type="button" id="ela-clear-btn" title="Hapus file & hasil scan"
+                        class="hidden h-11 px-3.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 hover:border-red-200 text-xs font-bold cursor-pointer transition-ui inline-flex items-center gap-1.5 shrink-0">
+                    <i class="bi bi-trash"></i>
+                    <span>Hapus</span>
                 </button>
             </div>
         </form>
@@ -201,7 +206,55 @@
         const form = document.getElementById('ela-upload-form');
         const fileInput = document.getElementById('receipt_image');
         const btn = document.getElementById('ela-upload-btn');
+        const clearBtn = document.getElementById('ela-clear-btn');
         const resultBox = document.getElementById('ela-upload-result');
+
+        const syncClearBtnVisibility = () => {
+            if (!clearBtn) return;
+            const hasFile = Boolean(fileInput && fileInput.files && fileInput.files.length > 0);
+            const hasResult = Boolean(resultBox && !resultBox.classList.contains('hidden'));
+            clearBtn.classList.toggle('hidden', !hasFile && !hasResult);
+        };
+
+        const resetUploadScan = () => {
+            if (fileInput) fileInput.value = '';
+            if (resultBox) resultBox.classList.add('hidden');
+            const origPreview = document.getElementById('uploadOrigPreview');
+            const elaPreview = document.getElementById('uploadElaPreview');
+            if (origPreview) origPreview.removeAttribute('src');
+            if (elaPreview) elaPreview.removeAttribute('src');
+
+            const upBadge = document.getElementById('uploadPredictionBadge');
+            if (upBadge) {
+                upBadge.textContent = '-';
+                upBadge.className = 'px-3 py-1 rounded-full font-extrabold text-xs bg-slate-100 text-slate-700';
+            }
+            const resetIds = [
+                ['uploadConfidenceBadge', 'Confidence: -'],
+                ['uploadMetaName', '-'],
+                ['uploadMetaParams', '-'],
+                ['uploadMetaMetrics', '-'],
+                ['uploadMetaDims', '-'],
+                ['uploadMetaTime', '-'],
+                ['uploadExifInfo', 'Metadata EXIF: -'],
+                ['uploadForensicNote', '-'],
+                ['uploadElaDisclaimer', '-'],
+            ];
+            resetIds.forEach(([id, text]) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            });
+
+            syncClearBtnVisibility();
+        };
+
+        if (fileInput) {
+            fileInput.addEventListener('change', syncClearBtnVisibility);
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', resetUploadScan);
+        }
 
         if (form) {
             form.addEventListener('submit', async (e) => {
@@ -262,6 +315,7 @@
                     document.getElementById('uploadElaDisclaimer').textContent = data.disclaimer;
 
                     resultBox.classList.remove('hidden');
+                    syncClearBtnVisibility();
                 } catch (err) {
                     alert(err.message || 'Gagal memproses gambar.');
                 } finally {

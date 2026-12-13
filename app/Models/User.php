@@ -76,12 +76,17 @@ class User extends Authenticatable
             return true;
         }
 
-        // Role defaults: Pengelola Akun has manage_accounts; Admin has master data & reports only
-        if ($this->role === 'pengelola' && $permission === 'manage_accounts') {
-            return true;
-        }
-
-        if ($this->role === 'admin' && in_array($permission, ['manage_categories', 'manage_rates', 'view_reports', 'manage_settings'], true)) {
+        // Role defaults: Admin has centralized full portal permissions
+        if ($this->role === 'admin' && in_array($permission, [
+            'manage_accounts',
+            'manage_categories',
+            'manage_rates',
+            'view_reports',
+            'manage_settings',
+            'manage_holidays',
+            'view_audit_logs',
+            'manage_claims',
+        ], true)) {
             return true;
         }
 
@@ -95,7 +100,6 @@ class User extends Authenticatable
             'atasan' => 'Atasan',
             'finance' => 'Finance',
             'admin' => 'Admin',
-            'pengelola' => 'Pengelola Akun',
             default => ucfirst($this->role),
         };
     }
@@ -107,7 +111,6 @@ class User extends Authenticatable
             'atasan' => route('atasan.dashboard'),
             'finance' => route('finance.dashboard'),
             'admin' => route('admin.dashboard'),
-            'pengelola' => route('pengelola.dashboard'),
             default => route('login'),
         };
     }

@@ -39,7 +39,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <i class="bi bi-shield-lock text-blue-200"></i>
-                    <span><strong>Atasan / Finance / Admin / Pengelola:</strong> Gunakan <strong>Username</strong></span>
+                    <span><strong>Atasan / Finance / Admin:</strong> Gunakan <strong>Username</strong></span>
                 </div>
             </div>
         </section>
@@ -118,7 +118,7 @@
                 </div>
                 <div class="modal-body px-5 py-4 text-xs text-slate-600 leading-relaxed space-y-2">
                     <p class="m-0">
-                        Untuk mereset password akun Klaimku, silakan hubungi <strong>Pengelola Akun</strong> internal PT Pukka Indonusa dengan menyertakan <strong>Username</strong> atau <strong>NIK</strong> Anda.
+                        Untuk mereset password akun Klaimku, silakan hubungi <strong>Admin</strong> internal PT Pukka Indonusa dengan menyertakan <strong>Username</strong> atau <strong>NIK</strong> Anda.
                     </p>
                 </div>
                 <div class="modal-footer border-t border-slate-100 px-5 py-3">

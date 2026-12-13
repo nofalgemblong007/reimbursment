@@ -45,18 +45,25 @@ class KlaimkuSystemTest extends TestCase
         $this->get('/admin/dashboard')->assertStatus(403);
         $this->post('/logout');
 
-        // 4. Admin via username -> /admin/dashboard (cannot access Atasan, Finance or Manajemen Akun)
+        // 4. Admin via username -> /admin/dashboard (centralized portal, cannot access Atasan or Finance)
         $this->post('/login', ['portal' => 'admin', 'identity' => 'admin.demo', 'password' => 'Demo@12345'])
             ->assertRedirect('/admin/dashboard');
+        $this->get('/admin/dashboard')->assertOk();
+        $this->get('/admin/pengguna')->assertOk();
+        $this->get('/admin/tarif')->assertOk();
+        $this->get('/admin/kategori')->assertOk();
+        $this->get('/admin/aktivitas')->assertOk();
+        $this->get('/admin/pengaturan')->assertOk();
+        $this->get('/admin/hari-libur')->assertOk();
+        $this->get('/admin/laporan')->assertOk();
         $this->get('/atasan/pemeriksaan')->assertStatus(403);
         $this->get('/finance/pemeriksaan')->assertStatus(403);
-        $this->get('/manajemen-akun/dashboard')->assertStatus(403);
+        $this->get('/manajemen-akun/dashboard')->assertStatus(404);
         $this->post('/logout');
 
-        // 4. Pengelola Akun via username -> /manajemen-akun/dashboard
-        $this->post('/login', ['portal' => 'pengelola', 'identity' => 'pengelola.demo', 'password' => 'Demo@12345'])
-            ->assertRedirect('/manajemen-akun/dashboard');
-        $this->post('/logout');
+        // Legacy portal 'pengelola' is no longer accepted
+        $this->post('/login', ['portal' => 'pengelola', 'identity' => 'admin.demo', 'password' => 'Demo@12345'])
+            ->assertSessionHasErrors('portal');
 
         // 5. Wrong password rejected
         $this->post('/login', ['portal' => 'karyawan', 'identity' => 'PKK001', 'password' => 'Salah@123'])
@@ -387,12 +394,12 @@ class KlaimkuSystemTest extends TestCase
         ]);
     }
 
-    public function test_pengelola_division_code_rules_and_soft_delete_user(): void
+    public function test_admin_division_code_rules_and_permanent_delete_user(): void
     {
-        $pengelola = User::where('username', 'pengelola.demo')->firstOrFail();
+        $admin = User::where('username', 'admin.demo')->firstOrFail();
 
         // 1. Atasan requires division_code
-        $this->actingAs($pengelola)->post(route('pengelola.users.store'), [
+        $this->actingAs($admin)->post(route('admin.users.store'), [
             'username' => 'atasan.new',
             'name' => 'Atasan Baru',
             'role' => 'atasan',
@@ -403,7 +410,7 @@ class KlaimkuSystemTest extends TestCase
         ])->assertSessionHasErrors('division_code');
 
         // Create Atasan with division_code MKT-SBY
-        $this->actingAs($pengelola)->post(route('pengelola.users.store'), [
+        $this->actingAs($admin)->post(route('admin.users.store'), [
             'username' => 'atasan.mkt',
             'name' => 'Atasan Marketing',
             'role' => 'atasan',
@@ -412,53 +419,37 @@ class KlaimkuSystemTest extends TestCase
             'password' => 'Password@123',
             'password_confirmation' => 'Password@123',
             'is_active' => 1,
-        ])->assertRedirect(route('pengelola.users.index'));
+        ])->assertRedirect(route('admin.users.index'));
 
         $atasanMkt = User::where('username', 'atasan.mkt')->firstOrFail();
         $this->assertSame('MKT-SBY', $atasanMkt->division_code);
 
         // 2. Karyawan created WITHOUT division_code automatically inherits from Atasan
-        $this->actingAs($pengelola)->post(route('pengelola.users.store'), [
+        $this->actingAs($admin)->post(route('admin.users.store'), [
             'username' => 'karyawan.mkt',
             'nik' => 'PKK999',
-            'name' => 'Karyawan Resign Test',
+            'name' => 'Karyawan Permanent Delete Test',
             'role' => 'karyawan',
             'supervisor_id' => $atasanMkt->id,
             'password' => 'Password@123',
             'password_confirmation' => 'Password@123',
             'is_active' => 1,
-        ])->assertRedirect(route('pengelola.users.index'));
+        ])->assertRedirect(route('admin.users.index'));
 
         $karyawanMkt = User::where('username', 'karyawan.mkt')->firstOrFail();
         $this->assertSame('MKT-SBY', $karyawanMkt->division_code);
         $this->assertSame('Marketing Surabaya', $karyawanMkt->division_name);
 
         // 3. Cannot delete Atasan who still has subordinates
-        $this->actingAs($pengelola)->delete(route('pengelola.users.destroy', $atasanMkt))
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $atasanMkt))
             ->assertSessionHasErrors('user');
 
-        // 4. Create a claim for karyawanMkt, then soft-delete karyawanMkt (resign)
-        $claim = Claim::create([
-            'claim_number' => 'KLM-TEST-999',
-            'user_id' => $karyawanMkt->id,
-            'supervisor_id' => $atasanMkt->id,
-            'employee_name_snapshot' => $karyawanMkt->name,
-            'employee_nik_snapshot' => $karyawanMkt->nik,
-            'division_code' => $karyawanMkt->division_code,
-            'division_name' => $karyawanMkt->division_name,
-            'title' => 'Klaim Sebelum Resign',
-            'total_amount' => 50000,
-            'status' => 'approved_atasan',
-            'approved_by' => $atasanMkt->id,
-            'approver_name_snapshot' => $atasanMkt->name,
-            'approved_at' => now(),
-        ]);
-
-        $this->actingAs($pengelola)->delete(route('pengelola.users.destroy', $karyawanMkt))
+        // 4. Permanently delete karyawanMkt
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $karyawanMkt))
             ->assertRedirect();
-        $this->assertSoftDeleted('users', ['id' => $karyawanMkt->id]);
+        $this->assertDatabaseMissing('users', ['id' => $karyawanMkt->id]);
 
-        // 5. Soft-deleted user cannot login (logout Pengelola first)
+        // 5. Permanently deleted user cannot login (logout Admin first)
         $this->post('/logout');
         $this->assertGuest();
 
@@ -468,11 +459,104 @@ class KlaimkuSystemTest extends TestCase
             'password' => 'Password@123',
         ])->assertSessionHasErrors('identity');
         $this->assertGuest();
+    }
 
-        // 6. Existing claim & Finance detail page still loads cleanly without error
-        $finance = User::where('username', 'finance.demo')->firstOrFail();
-        $this->actingAs($finance)->get(route('finance.claims.show', $claim))
+    public function test_admin_rates_settings_claim_adjustment_and_audit_logs(): void
+    {
+        $admin = User::where('username', 'admin.demo')->firstOrFail();
+
+        // 1. Update rates & settings
+        $this->actingAs($admin)->put(route('admin.rates.update'), [
+            'um_jabodetabek' => 45000,
+            'um_luar_kota' => 110000,
+            'mobil_per_km' => 1800,
+            'motor_per_km' => 1300,
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->put(route('admin.settings.update'), [
+            'company_name' => 'PT Pukka Indonusa',
+            'max_upload_mb' => 10,
+            'max_items_per_claim' => 25,
+            'require_receipt_note' => 1,
+        ])->assertRedirect();
+
+        // 2. View and adjust an existing claim across divisions
+        $claim = Claim::with('items')->where('status', '!=', 'draft')->firstOrFail();
+        $firstItem = $claim->items->firstOrFail();
+
+        $this->actingAs($admin)->get(route('admin.claims.show', $claim))->assertOk();
+        $this->actingAs($admin)->put(route('admin.claims.update', $claim), [
+            'title' => $claim->title . ' (Disesuaikan Admin)',
+            'status' => $claim->status,
+            'items' => [
+                ['id' => $firstItem->id, 'amount' => 75000],
+            ],
+        ])->assertRedirect(route('admin.claims.show', $claim));
+
+        $firstItem->refresh();
+        $this->assertEquals(75000.0, (float) $firstItem->amount);
+
+        // 3. Audit log page displays config & claim adjustment logs and supports filtering
+        $this->actingAs($admin)->get(route('admin.audit.index'))
             ->assertOk()
-            ->assertSee('Karyawan Resign Test');
+            ->assertSee('Ubah Tarif Sistem')
+            ->assertSee('Ubah Pengaturan Sistem')
+            ->assertSee('Penyesuaian Klaim oleh Admin');
+
+        $this->actingAs($admin)->get(route('admin.audit.index', ['module' => 'config', 'q' => 'Tarif']))
+            ->assertOk()
+            ->assertSee('Ubah Tarif Sistem');
+
+        // 4. Categories, holidays, toggle-active, edit, reset-password, and permanent delete for Finance & Admin roles
+        $this->actingAs($admin)->put(route('admin.categories.update'), [
+            'categories' => [
+                'um' => ['name' => 'UM (Uang Makan)', 'description' => 'Uang makan dinas', 'active' => 1],
+            ],
+        ])->assertRedirect();
+
+        // Duplicate holiday date must fail validation cleanly (no 500)
+        $this->actingAs($admin)->post(route('admin.holidays.store'), [
+            'holiday_date' => '2026-12-25',
+            'name' => 'Hari Raya Natal',
+        ])->assertSessionHasErrors('holiday_date');
+
+        // New holiday date succeeds and can be deleted
+        $this->actingAs($admin)->post(route('admin.holidays.store'), [
+            'holiday_date' => '2026-12-31',
+            'name' => 'Cuti Bersama Akhir Tahun',
+        ])->assertRedirect();
+
+        $holiday = \App\Models\Holiday::whereDate('holiday_date', '2026-12-31')->firstOrFail();
+        $this->actingAs($admin)->delete(route('admin.holidays.destroy', $holiday))->assertRedirect();
+
+        // Create, edit, reset password, toggle active, and permanently delete a Finance account
+        $this->actingAs($admin)->post(route('admin.users.store'), [
+            'username' => 'finance.temp',
+            'name' => 'Finance Sementara',
+            'role' => 'finance',
+            'password' => 'Password@123',
+            'password_confirmation' => 'Password@123',
+            'is_active' => 1,
+        ])->assertRedirect(route('admin.users.index'));
+
+        $tempFin = User::where('username', 'finance.temp')->firstOrFail();
+        $this->actingAs($admin)->get(route('admin.users.edit', $tempFin))->assertOk();
+        $this->actingAs($admin)->put(route('admin.users.update', $tempFin), [
+            'username' => 'finance.temp',
+            'name' => 'Finance Sementara Updated',
+            'role' => 'finance',
+            'is_active' => 1,
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->actingAs($admin)->patch(route('admin.users.toggle-active', $tempFin))->assertRedirect();
+        $this->assertFalse($tempFin->fresh()->is_active);
+
+        $this->actingAs($admin)->post(route('admin.users.reset-password', $tempFin), [
+            'new_password' => 'NewPass@123',
+            'new_password_confirmation' => 'NewPass@123',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->delete(route('admin.users.destroy', $tempFin))->assertRedirect();
+        $this->assertDatabaseMissing('users', ['id' => $tempFin->id]);
     }
 }

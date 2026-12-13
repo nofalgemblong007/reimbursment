@@ -7,7 +7,6 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Finance\FinanceController;
 use App\Http\Controllers\Karyawan\ClaimController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\Pengelola\UserManagementController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -33,8 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'read'])->name('notifications.read');
     Route::post('/notifikasi/baca-semua', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
-    // Approval Documents & Authorized Attachments (Karyawan, Atasan & Finance)
-    Route::middleware('role:karyawan,atasan,finance')->group(function () {
+    // Approval Documents & Authorized Attachments (Karyawan, Atasan, Finance & Admin)
+    Route::middleware('role:karyawan,atasan,finance,admin')->group(function () {
         Route::get('/dokumen/{claim}/cetak/{category?}', [ApprovalDocumentController::class, 'show'])->name('documents.print');
         Route::get('/dokumen/{claim}/unduh', [ApprovalDocumentController::class, 'downloadPdf'])->name('documents.download');
         Route::post('/dokumen/{claim}/retry-pdf', [ApprovalDocumentController::class, 'retryPdf'])->name('documents.retry-pdf');
@@ -88,38 +87,40 @@ Route::middleware('auth')->group(function () {
             Route::get('/ela/{attachment}/image', [FinanceController::class, 'elaImage'])->name('ela.image');
         });
 
-    // 4. PORTAL ADMIN (Landing: /admin/dashboard) — Master Data & Laporan (tanpa hak ACC atau kelola akun)
+    // 4. PORTAL ADMIN TERPUSAT (Landing: /admin/dashboard)
     Route::prefix('admin')
         ->name('admin.')
         ->middleware('role:admin')
         ->group(function () {
             Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+
+            // Master Data, Tarif & Pengaturan
             Route::get('/kategori', [AdminController::class, 'categories'])->name('categories.index');
             Route::put('/kategori', [AdminController::class, 'updateCategories'])->name('categories.update');
             Route::get('/tarif', [AdminController::class, 'rates'])->name('rates.index');
             Route::put('/tarif', [AdminController::class, 'updateRates'])->name('rates.update');
-            Route::get('/laporan', [AdminController::class, 'reports'])->name('reports.index');
             Route::get('/pengaturan', [AdminController::class, 'settings'])->name('settings.index');
             Route::put('/pengaturan', [AdminController::class, 'updateSettings'])->name('settings.update');
-        });
+            Route::get('/hari-libur', [AdminController::class, 'holidays'])->name('holidays.index');
+            Route::post('/hari-libur', [AdminController::class, 'storeHoliday'])->name('holidays.store');
+            Route::delete('/hari-libur/{holiday}', [AdminController::class, 'destroyHoliday'])->name('holidays.destroy');
 
-    // 4. PORTAL PENGELOLA AKUN (Landing: /manajemen-akun/dashboard, wajib permission manage_accounts)
-    Route::prefix('manajemen-akun')
-        ->name('pengelola.')
-        ->middleware(['role:pengelola', 'permission:manage_accounts'])
-        ->group(function () {
-            Route::get('/dashboard', [UserManagementController::class, 'dashboard'])->name('dashboard');
-            Route::get('/pengguna', [UserManagementController::class, 'index'])->name('users.index');
-            Route::get('/pengguna/tambah', [UserManagementController::class, 'create'])->name('users.create');
-            Route::post('/pengguna', [UserManagementController::class, 'store'])->name('users.store');
-            Route::get('/pengguna/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
-            Route::put('/pengguna/{user}', [UserManagementController::class, 'update'])->name('users.update');
-            Route::patch('/pengguna/{user}/toggle-aktif', [UserManagementController::class, 'toggleActive'])->name('users.toggle-active');
-            Route::delete('/pengguna/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
-            Route::post('/pengguna/{user}/reset-password', [UserManagementController::class, 'resetPassword'])->name('users.reset-password');
-            Route::get('/hari-libur', [UserManagementController::class, 'holidays'])->name('holidays.index');
-            Route::post('/hari-libur', [UserManagementController::class, 'storeHoliday'])->name('holidays.store');
-            Route::delete('/hari-libur/{holiday}', [UserManagementController::class, 'destroyHoliday'])->name('holidays.destroy');
-            Route::get('/riwayat-akun', [UserManagementController::class, 'auditLogs'])->name('audit.index');
+            // Pantau & Penyesuaian Pengajuan Lintas Divisi
+            Route::get('/laporan', [AdminController::class, 'reports'])->name('reports.index');
+            Route::get('/pengajuan/{claim}', [AdminController::class, 'showClaim'])->name('claims.show');
+            Route::put('/pengajuan/{claim}', [AdminController::class, 'updateClaim'])->name('claims.update');
+
+            // Manajemen Akun Pengguna (CRUD & Hapus Permanen)
+            Route::get('/pengguna', [AdminController::class, 'users'])->name('users.index');
+            Route::get('/pengguna/tambah', [AdminController::class, 'createUser'])->name('users.create');
+            Route::post('/pengguna', [AdminController::class, 'storeUser'])->name('users.store');
+            Route::get('/pengguna/{user}/edit', [AdminController::class, 'editUser'])->name('users.edit');
+            Route::put('/pengguna/{user}', [AdminController::class, 'updateUser'])->name('users.update');
+            Route::patch('/pengguna/{user}/toggle-aktif', [AdminController::class, 'toggleActiveUser'])->name('users.toggle-active');
+            Route::delete('/pengguna/{user}', [AdminController::class, 'destroyUser'])->name('users.destroy');
+            Route::post('/pengguna/{user}/reset-password', [AdminController::class, 'resetPasswordUser'])->name('users.reset-password');
+
+            // Monitoring Aktivitas Sistem (Audit Log)
+            Route::get('/aktivitas', [AdminController::class, 'auditLogs'])->name('audit.index');
         });
 });

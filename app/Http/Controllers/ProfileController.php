@@ -81,7 +81,7 @@ class ProfileController extends Controller
 
         $user->save();
 
-        return back()->with('status', 'Profil berhasil diperbarui. Role, kode divisi, dan atasan tetap mengikuti pengaturan Pengelola.');
+        return back()->with('status', 'Profil berhasil diperbarui. Role, kode divisi, dan atasan tetap mengikuti pengaturan Admin.');
     }
 
     public function avatar(User $user): BinaryFileResponse

@@ -13,7 +13,7 @@
             <p class="text-xs sm:text-sm text-slate-600 mt-1 mb-0">
                 NIK: <strong>{{ $user->nik ?? '-' }}</strong> ·
                 Divisi: <strong>{{ $user->division_code }} ({{ $user->division_name }})</strong> ·
-                Atasan Pemeriksa: <strong>{{ $user->supervisor?->name ?? 'Belum diatur Pengelola Akun' }}</strong>
+                Atasan Pemeriksa: <strong>{{ $user->supervisor?->name ?? 'Belum diatur Admin' }}</strong>
             </p>
         </div>
         <div class="flex flex-wrap gap-2.5">

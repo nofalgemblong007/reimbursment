@@ -57,18 +57,13 @@
             ],
             'admin' => [
                 ['route' => 'admin.dashboard', 'label' => 'Ringkasan', 'match' => 'admin.dashboard', 'bi' => 'bi-grid-1x2'],
+                ['route' => 'admin.users.index', 'label' => 'Manajemen Akun', 'match' => 'admin.users.*', 'bi' => 'bi-people'],
+                ['route' => 'admin.reports.index', 'label' => 'Pantau Pengajuan', 'match' => ['admin.reports.*', 'admin.claims.*'], 'bi' => 'bi-bar-chart-line'],
                 ['route' => 'admin.categories.index', 'label' => 'Kategori', 'match' => 'admin.categories.*', 'bi' => 'bi-tags'],
                 ['route' => 'admin.rates.index', 'label' => 'Tarif', 'match' => 'admin.rates.*', 'bi' => 'bi-cash-stack'],
-                ['route' => 'admin.reports.index', 'label' => 'Laporan', 'match' => 'admin.reports.*', 'bi' => 'bi-bar-chart-line'],
+                ['route' => 'admin.holidays.index', 'label' => 'Hari Libur Nasional', 'match' => 'admin.holidays.*', 'bi' => 'bi-calendar-event'],
+                ['route' => 'admin.audit.index', 'label' => 'Log Aktivitas', 'match' => 'admin.audit.*', 'bi' => 'bi-journal-text'],
                 ['route' => 'admin.settings.index', 'label' => 'Pengaturan', 'match' => 'admin.settings.*', 'bi' => 'bi-sliders'],
-                ['route' => 'profile.edit', 'label' => 'Profil Saya', 'match' => 'profile.*', 'bi' => 'bi-person-circle'],
-            ],
-            'pengelola' => [
-                ['route' => 'pengelola.dashboard', 'label' => 'Dashboard Akun', 'match' => 'pengelola.dashboard', 'bi' => 'bi-grid-1x2'],
-                ['route' => 'pengelola.users.index', 'label' => 'Daftar Pengguna', 'match' => ['pengelola.users.index', 'pengelola.users.edit'], 'bi' => 'bi-people'],
-                ['route' => 'pengelola.users.create', 'label' => 'Tambah Akun', 'match' => 'pengelola.users.create', 'bi' => 'bi-person-plus'],
-                ['route' => 'pengelola.holidays.index', 'label' => 'Hari Libur Nasional', 'match' => 'pengelola.holidays.*', 'bi' => 'bi-calendar-event'],
-                ['route' => 'pengelola.audit.index', 'label' => 'Audit Perubahan', 'match' => 'pengelola.audit.*', 'bi' => 'bi-journal-text'],
                 ['route' => 'profile.edit', 'label' => 'Profil Saya', 'match' => 'profile.*', 'bi' => 'bi-person-circle'],
             ],
             default => [],
@@ -223,6 +218,16 @@
                     </div>
 
                     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <!-- Realtime Date & Clock -->
+                        <div id="realtime-clock-box"
+                             class="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-[#F4F6FA] text-xs text-[#151923] shrink-0"
+                             title="Tanggal &amp; Waktu Realtime">
+                            <i class="bi bi-clock text-[#155EEF] text-sm shrink-0"></i>
+                            <span id="realtime-date" class="hidden md:inline font-semibold text-slate-600"></span>
+                            <span class="hidden md:inline text-slate-300">|</span>
+                            <span id="realtime-time" class="font-extrabold tabular-nums text-[#151923]">--:--:--</span>
+                        </div>
+
                         <!-- Notifications Dropdown (Bootstrap 5) -->
                         <div class="dropdown">
                             <button type="button" class="relative w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-[#151923] flex items-center justify-center cursor-pointer transition-ui"
@@ -356,6 +361,29 @@
                     sidebar.classList.toggle('sidebar-collapsed');
                     localStorage.setItem('klaimku_sidebar_collapsed', sidebar.classList.contains('sidebar-collapsed') ? '1' : '0');
                 });
+            }
+
+            const dateEl = document.getElementById('realtime-date');
+            const timeEl = document.getElementById('realtime-time');
+            if (dateEl || timeEl) {
+                const dateFormatter = new Intl.DateTimeFormat('id-ID', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                });
+                const pad = (n) => String(n).padStart(2, '0');
+                const updateRealtimeClock = () => {
+                    const now = new Date();
+                    if (dateEl) {
+                        dateEl.textContent = dateFormatter.format(now);
+                    }
+                    if (timeEl) {
+                        timeEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+                    }
+                };
+                updateRealtimeClock();
+                setInterval(updateRealtimeClock, 1000);
             }
         });
     </script>

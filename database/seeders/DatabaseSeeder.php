@@ -21,25 +21,7 @@ class DatabaseSeeder extends Seeder
     {
         $password = Hash::make('Demo@12345');
 
-        // 1. Pengelola Akun (wajib permission manage_accounts)
-        $pengelola = User::updateOrCreate(
-            ['username' => 'pengelola.demo'],
-            [
-                'nik' => 'PKK-MGT01',
-                'name' => 'Hendra Wijaya',
-                'email' => 'hendra.wijaya@pukka.co.id',
-                'phone' => '08111000100',
-                'password' => $password,
-                'role' => 'pengelola',
-                'permissions' => ['manage_accounts'],
-                'division_code' => 'IT-MGT',
-                'division_name' => 'Manajemen Sistem & Akun',
-                'supervisor_id' => null,
-                'is_active' => true,
-            ]
-        );
-
-        // 2. Admin (Master Data & Laporan — tidak bisa ACC atau kelola akun)
+        // 1. Admin (Terpusat: Akun Pengguna, Master Data, Laporan, Audit Log & Pengaturan Sistem)
         $admin = User::updateOrCreate(
             ['username' => 'admin.demo'],
             [
@@ -49,9 +31,18 @@ class DatabaseSeeder extends Seeder
                 'phone' => '08113000300',
                 'password' => $password,
                 'role' => 'admin',
-                'permissions' => ['manage_categories', 'manage_rates', 'view_reports', 'manage_settings'],
+                'permissions' => [
+                    'manage_accounts',
+                    'manage_categories',
+                    'manage_rates',
+                    'view_reports',
+                    'manage_settings',
+                    'manage_holidays',
+                    'view_audit_logs',
+                    'manage_claims',
+                ],
                 'division_code' => 'ADM-HO',
-                'division_name' => 'Administrasi & Operasional Pusat',
+                'division_name' => 'Administrasi & Manajemen Sistem',
                 'supervisor_id' => null,
                 'is_active' => true,
             ]
@@ -571,13 +562,14 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Initial audit log entry
-        UserAuditLog::create([
-            'actor_id' => $pengelola->id,
-            'actor_name' => $pengelola->name,
-            'target_user_id' => $andi->id,
-            'target_username' => $andi->username,
-            'action' => 'Inisialisasi Akun Demo',
-            'detail' => 'Penugasan awal Karyawan SALES-JKT ke Atasan Budi Santoso (atasan.demo).',
-        ]);
+        UserAuditLog::record(
+            'user',
+            'Inisialisasi Akun Demo',
+            $andi->username,
+            'Penugasan awal Karyawan SALES-JKT ke Atasan Budi Santoso (atasan.demo).',
+            $admin,
+            $andi->id,
+            '127.0.0.1'
+        );
     }
 }
